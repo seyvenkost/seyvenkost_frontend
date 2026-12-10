@@ -67,7 +67,7 @@ export function FloorPlan({ floors, items, selected, onSelect }: FloorPlanProps)
 
 export function FloorLegend() {
   return (
-    <div className="flex flex-wrap gap-4 text-[13px] text-ink-2 min-[861px]:pl-[62px]" aria-label="Keterangan warna">
+    <div className="flex flex-wrap gap-4 text-[13px] text-ink-2 min-[601px]:pl-[62px]" aria-label="Keterangan warna">
       <span className="flex items-center gap-1.5">
         <i className="swatch" style={{ background: "var(--color-paid-soft)" }} />
         Lunas
