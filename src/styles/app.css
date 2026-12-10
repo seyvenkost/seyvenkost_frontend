@@ -1,0 +1,573 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600&display=swap");
+@import "tailwindcss";
+
+/* Token dari docs/09-DESIGN-SYSTEM.md §9 */
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: "Unbounded", "Plus Jakarta Sans", sans-serif;
+
+  --color-wall: #f2f4f1;
+  --color-paper: #ffffff;
+  --color-surface-2: #f7f8f6;
+  --color-ink: #1f2a28;
+  --color-ink-2: #66716d;
+  --color-ink-3: #9aa39f;
+  --color-rule: #e4e8e3;
+  --color-carbon: #4b57c4;
+  --color-carbon-strong: #3a45a8;
+  --color-carbon-wash: #eef0fc;
+
+  --color-paid: #3fa266;
+  --color-due: #e0a82e;
+  --color-late: #e0604a;
+  --color-pending: #4b57c4;
+  --color-maint: #c9cfca;
+  --color-paid-soft: #ddf1e4;
+  --color-paid-ink: #1f6b3f;
+  --color-due-soft: #fcefcb;
+  --color-due-ink: #7a5300;
+  --color-late-soft: #fbe1dc;
+  --color-late-ink: #a8321f;
+  --color-pending-soft: #e4e7fb;
+  --color-pending-ink: #3a45a8;
+  --color-maint-soft: #eceeec;
+  --color-maint-ink: #4b5552;
+  --color-power-off: #fdece8;
+  --color-plan-wall: #cdd5ce;
+
+  --radius-control: 10px;
+  --radius-chip: 16px;
+  --radius-card: 18px;
+  --radius-panel: 20px;
+  --radius-sheet: 24px;
+  --radius-plate: 7px;
+
+  --shadow-soft: 0 1px 2px rgba(31, 42, 40, 0.05), 0 10px 22px -8px rgba(31, 42, 40, 0.2);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-wall);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-feature-settings: "tnum";
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-carbon);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+}
+
+@layer components {
+  .font-display {
+    letter-spacing: -0.02em;
+  }
+
+  /* Tombol (09 §6) */
+  .btn {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-rule);
+    background: var(--color-paper);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--color-ink);
+  }
+  .btn:hover {
+    background: var(--color-surface-2);
+  }
+  .btn-primary {
+    background: var(--color-carbon);
+    border-color: var(--color-carbon);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: var(--color-carbon-strong);
+  }
+  .btn-danger {
+    border-color: var(--color-late);
+    color: var(--color-late-ink);
+  }
+  .btn-text {
+    border: 0;
+    background: none;
+    color: var(--color-carbon);
+    padding: 0 4px;
+    height: auto;
+  }
+  .btn-text:hover {
+    background: none;
+    text-decoration: underline;
+  }
+  .btn-sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  .btn-lg {
+    height: 44px;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Form */
+  .input {
+    height: 40px;
+    width: 100%;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-control);
+    background: #fff;
+    padding: 0 12px;
+  }
+  textarea.input {
+    height: auto;
+    padding: 10px 12px;
+    min-height: 80px;
+  }
+  .input[aria-invalid="true"] {
+    border-color: var(--color-late);
+  }
+  .field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    margin-bottom: 5px;
+  }
+  .field-help {
+    font-size: 12px;
+    color: var(--color-ink-2);
+    margin-top: 4px;
+  }
+  .field-error {
+    font-size: 12px;
+    color: var(--color-late-ink);
+    margin-top: 4px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .chip {
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--color-rule);
+    background: #fff;
+    border-radius: var(--radius-chip);
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--color-carbon-wash);
+    border-color: var(--color-carbon);
+    color: var(--color-carbon-strong);
+  }
+
+  /* Kartu & baris */
+  .card {
+    background: var(--color-surface-2);
+    border-radius: var(--radius-card);
+    padding: 18px 20px;
+  }
+  .hline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .hline:last-child {
+    border-bottom: 0;
+  }
+  .note {
+    background: var(--color-carbon-wash);
+    color: var(--color-carbon-strong);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  /* Tabel (09 §6) */
+  .table-wrap {
+    border: 1px solid var(--color-rule);
+    border-radius: 16px;
+    overflow: auto;
+  }
+  .table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 760px;
+  }
+  .table th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--color-ink-2);
+    background: var(--color-wall);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--color-rule);
+    white-space: nowrap;
+  }
+  .table td {
+    padding: 0 14px;
+    height: 48px;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .table tfoot td {
+    border-top: 1px solid var(--color-rule);
+    border-bottom: 0;
+  }
+  .table tr[data-clickable] {
+    cursor: pointer;
+  }
+  .table tr[data-clickable]:hover td {
+    background: var(--color-surface-2);
+  }
+  .table tr[aria-selected="true"] td {
+    background: var(--color-carbon-wash);
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Tab */
+  .tabs {
+    display: flex;
+    gap: 22px;
+    border-bottom: 1px solid var(--color-rule);
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .tabs button {
+    border: 0;
+    background: none;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--color-ink-2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tabs button[aria-selected="true"] {
+    color: var(--color-ink);
+    border-color: var(--color-carbon);
+  }
+
+  /* Plat nomor */
+  .plate {
+    display: inline-block;
+    background: #fff;
+    border-radius: var(--radius-plate);
+    padding: 3px 9px;
+    font-family: var(--font-display);
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    color: var(--color-ink);
+    box-shadow: 0 1px 0 rgba(31, 42, 40, 0.1);
+  }
+  .plate-sm {
+    font-size: 13px;
+    line-height: 18px;
+    padding: 1px 7px;
+  }
+
+  /* Denah (09 §6 FloorPlan + RoomTile) */
+  .floor {
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+  }
+  .floor-label {
+    width: 48px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface-2);
+    border-radius: 16px;
+  }
+  .plan {
+    flex: 1;
+    min-width: 0;
+    background: var(--color-plan-wall);
+    border: 3px solid var(--color-plan-wall);
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .room {
+    position: relative;
+    height: 122px;
+    border: 0;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    cursor: pointer;
+    text-align: left;
+    transition: filter 0.15s;
+    animation: room-fill 200ms ease-out both;
+  }
+  .room:hover {
+    filter: brightness(0.97);
+  }
+  .room:focus-visible {
+    outline: 2px solid var(--color-carbon);
+    outline-offset: -4px;
+  }
+  .room[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2.5px var(--color-carbon);
+  }
+  .tone-paid {
+    background: var(--color-paid-soft);
+    color: var(--color-paid-ink);
+  }
+  .tone-due {
+    background: var(--color-due-soft);
+    color: var(--color-due-ink);
+  }
+  .tone-late {
+    background: repeating-linear-gradient(135deg, #fbe1dc 0 9px, #f6cfc6 9px 11px);
+    color: var(--color-late-ink);
+  }
+  .tone-pending {
+    background: var(--color-pending-soft);
+    color: var(--color-pending-ink);
+  }
+  .tone-vacant {
+    background: #fff;
+    color: var(--color-ink-2);
+  }
+  .tone-vacant .plate {
+    background: var(--color-wall);
+  }
+  .tone-maint {
+    background: repeating-linear-gradient(135deg, #eef0ee 0 9px, #e1e5e1 9px 11px);
+    color: var(--color-maint-ink);
+  }
+  .room-name {
+    font-size: 13px;
+    line-height: 17px;
+    font-weight: 600;
+    margin-top: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .room-status {
+    margin-top: auto;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .room-icons {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .door-gap {
+    position: absolute;
+    right: 14px;
+    width: 26px;
+    height: 3px;
+    background: #fff;
+    z-index: 1;
+  }
+  .door-swing {
+    position: absolute;
+    right: 14px;
+  }
+  .corridor {
+    grid-column: 1 / -1;
+    height: 36px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-size: 12px;
+    color: var(--color-ink-3);
+    gap: 14px;
+  }
+  .corridor-line {
+    flex: 1;
+    border-top: 1.5px dashed #dde2dd;
+  }
+  .utility {
+    background: var(--color-surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--color-ink-2);
+  }
+  .offline-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px dashed var(--color-ink);
+  }
+  .swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px rgba(31, 42, 40, 0.08);
+  }
+
+  /* Kwitansi (09 §6) */
+  .perforation {
+    height: 10px;
+    background: radial-gradient(circle at 7px 0, var(--color-wall) 6px, transparent 6.5px) repeat-x;
+    background-size: 14px 10px;
+    background-color: #fff;
+  }
+  .receipt {
+    background: #fff;
+    border-radius: 0 0 20px 20px;
+    padding: 14px 18px 18px;
+  }
+  .receipt-mini {
+    background: var(--color-surface-2);
+    border-radius: 14px;
+  }
+  .stamp {
+    transform: rotate(-8deg);
+    border: 3px double var(--color-paid);
+    color: var(--color-paid-ink);
+    padding: 3px 12px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    border-radius: 6px;
+    display: inline-block;
+    animation: stamp-press 160ms ease-out;
+  }
+
+  /* Indikator listrik (PowerMeter) */
+  .power {
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .power-on {
+    background: var(--color-surface-2);
+  }
+  .power-off {
+    background: var(--color-power-off);
+    color: var(--color-late-ink);
+  }
+  .power-unknown {
+    background: #fff;
+    border: 1.5px dashed var(--color-ink-3);
+    color: var(--color-ink-2);
+  }
+
+  /* Kanban */
+  .kanban {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .kanban-col {
+    background: var(--color-surface-2);
+    border-radius: var(--radius-card);
+    padding: 14px;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .kanban-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-rule);
+  }
+
+  kbd {
+    font: 600 11px var(--font-sans);
+    border: 1px solid var(--color-rule);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1px 5px;
+    background: #fff;
+    color: var(--color-ink-2);
+  }
+}
+
+@keyframes room-fill {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes stamp-press {
+  from {
+    transform: rotate(-8deg) scale(1.2);
+  }
+  to {
+    transform: rotate(-8deg) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 860px) {
+  .kanban {
+    grid-template-columns: 1fr;
+  }
+}
