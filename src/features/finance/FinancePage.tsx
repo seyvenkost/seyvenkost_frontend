@@ -21,7 +21,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { useToday } from "@/features/board/api";
-import { formatNumber, formatRupiah } from "@/lib/money";
+import { formatRupiah } from "@/lib/money";
 import { formatShort, MONTH_SHORT, monthName } from "@/lib/date";
 import { outstanding } from "@/lib/status";
 
@@ -222,7 +222,6 @@ function BarChart({ history, selected }: { history: MonthlyReport["history"]; se
         <span className="flex items-center gap-1.5">
           <i className="inline-block size-2.5 rounded-sm bg-ink-3" /> Pengeluaran
         </span>
-        <span className="ml-auto">dalam ribuan: maks {formatNumber(Math.round(max / 1000))}</span>
       </figcaption>
       <table className="sr-only">
         <caption>Pemasukan dan pengeluaran per bulan</caption>

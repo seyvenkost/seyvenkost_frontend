@@ -66,7 +66,9 @@ export function PowerPage() {
                       <span className="plate plate-sm">{d.room_code}</span>
                     </td>
                     <td>
-                      <span className={d.desired_state === "on" ? "power power-on" : "power power-off"}>
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-semibold ${d.desired_state === "on" ? "text-paid-ink" : "text-late-ink"}`}
+                      >
                         {d.desired_state === "on" ? <Zap size={14} aria-hidden /> : <ZapOff size={14} aria-hidden />}
                         {d.desired_state === "on" ? "Menyala" : "Diputus"}
                       </span>

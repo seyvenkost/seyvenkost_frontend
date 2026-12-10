@@ -1,4 +1,6 @@
 import type { RouteObject } from "react-router";
-import { TicketsPage } from "./TicketsPage";
 
-export const routes: RouteObject[] = [{ path: "kerusakan", element: <TicketsPage /> }];
+/** Halaman dimuat saat dibuka (code-splitting per halaman). */
+export const routes: RouteObject[] = [
+  { path: "kerusakan", lazy: async () => ({ Component: (await import("./TicketsPage")).TicketsPage }) },
+];

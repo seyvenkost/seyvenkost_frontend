@@ -1,4 +1,6 @@
 import type { RouteObject } from "react-router";
-import { PowerPage } from "./PowerPage";
 
-export const routes: RouteObject[] = [{ path: "listrik", element: <PowerPage /> }];
+/** Halaman dimuat saat dibuka (code-splitting per halaman). */
+export const routes: RouteObject[] = [
+  { path: "listrik", lazy: async () => ({ Component: (await import("./PowerPage")).PowerPage }) },
+];

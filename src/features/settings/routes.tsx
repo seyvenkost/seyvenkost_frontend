@@ -1,14 +1,19 @@
 import type { RouteObject } from "react-router";
 import { RequireRole } from "@/features/auth/RequireAuth";
-import { SettingsPage } from "./SettingsPage";
 
+/** Khusus pemilik. Halaman dimuat saat dibuka (code-splitting per halaman). */
 export const routes: RouteObject[] = [
   {
     path: "pengaturan",
-    element: (
-      <RequireRole role="owner">
-        <SettingsPage />
-      </RequireRole>
-    ),
+    lazy: async () => {
+      const { SettingsPage } = await import("./SettingsPage");
+      return {
+        element: (
+          <RequireRole role="owner">
+            <SettingsPage />
+          </RequireRole>
+        ),
+      };
+    },
   },
 ];

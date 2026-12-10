@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useSearchParams, Link } from "react-router";
 import { AlertTriangle, ChevronRight, FilePlus2, FileSignature } from "lucide-react";
 import type { ActionItem } from "@/api/types";
@@ -31,8 +32,20 @@ export function BoardPage() {
   const actions = useActions();
   const settings = useSettings();
   const today = useToday();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const userPicked = useRef(false);
+
+  // Di bawah xl panel berada di bawah denah: gulir ke panel setelah kamar dipilih.
+  useEffect(() => {
+    if (!selected || !userPicked.current) return;
+    userPicked.current = false;
+    if (window.matchMedia("(max-width: 1279px)").matches) {
+      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [selected]);
 
   const select = (code: string | null) => {
+    userPicked.current = true;
     const next = new URLSearchParams(params);
     if (code && code !== selected) next.set("kamar", code);
     else next.delete("kamar");
@@ -93,7 +106,7 @@ export function BoardPage() {
           <FloorLegend />
         </div>
 
-        <div className="flex flex-col gap-4 xl:sticky xl:top-6">
+        <div ref={panelRef} className="flex scroll-mt-4 flex-col gap-4 xl:sticky xl:top-6">
           {selectedItem && today ? (
             <RoomPanel
               key={selectedItem.code}

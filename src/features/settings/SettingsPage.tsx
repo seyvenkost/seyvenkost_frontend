@@ -171,7 +171,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
           </Button>
         </section>
 
-        <div className="sticky bottom-0 flex gap-2 bg-wall py-3">
+        <div className="sticky bottom-0 -mx-1 flex gap-2 border-t border-rule bg-paper px-1 py-3">
           <Button type="submit" variant="primary" loading={save.isPending} disabled={!dirty}>
             Simpan pengaturan
           </Button>

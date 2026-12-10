@@ -32,11 +32,11 @@ export function PowerMeter({ desired, online, since, note, action }: PowerMeterP
   return (
     <div className={cx("power", tone)}>
       <Icon size={20} strokeWidth={1.75} aria-hidden className="mt-0.5 flex-none" fill={!off && online ? "currentColor" : "none"} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[160px] flex-1">
         <div className="font-bold">{title}</div>
         {note ?? defaultNote ? <div className={cx("text-xs", !off && "text-ink-2")}>{note ?? defaultNote}</div> : null}
       </div>
-      {action}
+      {action ? <div className="flex-none">{action}</div> : null}
     </div>
   );
 }

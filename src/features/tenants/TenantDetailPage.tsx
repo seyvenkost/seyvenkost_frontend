@@ -128,7 +128,7 @@ export function TenantDetailPage() {
                   <tbody>
                     {invoices.map((i) => (
                       <tr key={i.id}>
-                        <td>{formatPeriod(i.period)}</td>
+                        <td className="whitespace-nowrap">{formatPeriod(i.period)}</td>
                         <td>
                           <Link to={`/tagihan/${i.id}`} className="font-semibold text-carbon hover:underline">
                             {i.number}
@@ -136,7 +136,7 @@ export function TenantDetailPage() {
                         </td>
                         <td className="num text-right">{formatRupiah(i.total)}</td>
                         <td className="num text-right">{i.status === "void" ? "–" : formatRupiah(outstanding(i))}</td>
-                        <td>
+                        <td className="whitespace-nowrap">
                           <StatusBadge badge={invoiceBadge(i)} />
                         </td>
                       </tr>

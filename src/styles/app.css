@@ -260,8 +260,8 @@
   .table tr[aria-selected="true"] td {
     background: var(--color-carbon-wash);
   }
+  /* Angka rata kolom. Perataan kanan diatur per tempat (mis. kolom nominal tabel: text-right). */
   .num {
-    text-align: right;
     font-variant-numeric: tabular-nums;
   }
 
@@ -322,6 +322,22 @@
     justify-content: center;
     background: var(--color-surface-2);
     border-radius: 16px;
+  }
+  /* Layar sempit: label lantai jadi baris di atas denah supaya kamar dapat lebar penuh. */
+  @media (max-width: 600px) {
+    .floor {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .floor-label {
+      width: auto;
+      flex-direction: row;
+      justify-content: flex-start;
+      align-items: baseline;
+      gap: 6px;
+      padding: 0 4px;
+      background: none;
+    }
   }
   .plan {
     flex: 1;
@@ -493,6 +509,7 @@
     border-radius: 12px;
     padding: 12px 14px;
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     align-items: flex-start;
   }

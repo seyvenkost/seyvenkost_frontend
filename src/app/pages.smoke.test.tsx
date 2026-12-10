@@ -7,7 +7,17 @@ import { ComingSoon } from "./ComingSoon";
 /** Smoke test: setiap halaman fitur dirender dengan data dummy tanpa error. */
 type FeatureModule = { routes?: RouteObject[] };
 const modules = import.meta.glob<FeatureModule>("../features/*/routes.tsx", { eager: true });
-const featureRoutes = Object.values(modules).flatMap((m) => m.routes ?? []);
+let featureRoutes: RouteObject[] = [];
+
+// jsdom + react-router: route `lazy` memicu error AbortSignal di Request. Untuk smoke test,
+// modul halaman dimuat lebih dulu lalu route dipakai tanpa `lazy`.
+beforeAll(async () => {
+  featureRoutes = await Promise.all(
+    Object.values(modules)
+      .flatMap((m) => m.routes ?? [])
+      .map(async ({ lazy, ...r }) => (typeof lazy === "function" ? { ...r, ...(await lazy()) } : r) as RouteObject),
+  );
+});
 
 function renderAt(path: string) {
   const router = createMemoryRouter(

@@ -34,7 +34,7 @@ export function NewLeasePage() {
   const tenants = useQuery({ queryKey: keys.tenants.list(""), queryFn: () => api.listTenants() });
   const create = useMutation({ mutationFn: api.createLease, onSuccess: () => invalidateOperational(qc) });
 
-  const [roomCode, setRoomCode] = useState(params.get("kamar") ?? "");
+  const [pickedRoom, setRoomCode] = useState<string | null>(null);
   const [tenantId, setTenantId] = useState(params.get("penghuni") ?? "");
   const [start, setStart] = useState("");
   const [rent, setRent] = useState<number | null>(null);
@@ -47,6 +47,8 @@ export function NewLeasePage() {
 
   const vacant = rooms.data?.filter((r) => r.status === "vacant") ?? [];
   const free = tenants.data?.filter((t) => !t.active_lease) ?? [];
+  // ?kamar= dari papan hanya dipakai bila kamar itu memang kosong.
+  const roomCode = pickedRoom ?? (vacant.some((r) => r.code === params.get("kamar")) ? params.get("kamar")! : "");
   const room = rooms.data?.find((r) => r.code === roomCode);
   const startDate = start || today;
   const monthly = rent ?? room?.monthly_price ?? 0;
