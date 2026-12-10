@@ -307,6 +307,64 @@
     padding: 1px 7px;
   }
 
+  /* Menu samping: sama dengan .nav di design/SiKost.html */
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border-radius: var(--radius-control);
+    color: var(--color-ink);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .nav-row:hover {
+    background: rgba(255, 255, 255, 0.6);
+  }
+  .nav-row[aria-current="page"] {
+    background: var(--color-paper);
+    color: var(--color-carbon);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(31, 42, 40, 0.06);
+  }
+
+  /* Denah mini di menu: kamar sama dengan Papan, dinding 2px, arsir diperkecil */
+  .minimap {
+    text-decoration: none;
+    color: inherit;
+  }
+  .minimap:hover {
+    background: rgba(255, 255, 255, 0.6);
+  }
+  .minimap-plan {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    padding: 2px;
+    background: var(--color-plan-wall);
+    border-radius: 6px;
+  }
+  .minimap-cell {
+    height: 15px;
+    border-radius: 2px;
+  }
+  .minimap-cell.tone-late {
+    background: repeating-linear-gradient(135deg, #fbe1dc 0 3px, #f2b8ab 3px 4.5px);
+  }
+  .minimap-cell.tone-maint {
+    background: repeating-linear-gradient(135deg, #eef0ee 0 3px, #d9ded9 3px 4.5px);
+  }
+  .minimap-utility {
+    background: var(--color-surface-2);
+  }
+  .minimap-corridor {
+    grid-column: 1 / -1;
+    height: 5px;
+    background: #fff;
+  }
+
   /* Denah (09 §6 FloorPlan + RoomTile) */
   .floor {
     display: flex;
