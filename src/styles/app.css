@@ -331,62 +331,48 @@
     padding: 1px 7px;
   }
 
-  /* Menu samping: sama dengan .nav di design/SiKost.html */
-  .nav-row {
+  /* Menu samping: ikon garis abu, aktif = kartu putih + garis biru di kiri */
+  .side-link {
+    position: relative;
     display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 9px 12px;
-    border-radius: 10px;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 10px 0 12px;
+    border-radius: 8px;
     color: var(--color-ink);
+    font-size: 14px;
     font-weight: 500;
     text-decoration: none;
-    white-space: nowrap;
+    transition: background-color 120ms;
   }
-  .nav-row:hover {
-    background: rgba(255, 255, 255, 0.6);
+  .side-link:hover {
+    background: rgba(255, 255, 255, 0.65);
   }
-  .nav-row[aria-current="page"] {
+  .side-icon {
+    flex: none;
+    color: var(--color-ink-2);
+  }
+  .side-link[aria-current="page"] {
     background: var(--color-paper);
     color: var(--color-carbon);
     font-weight: 600;
-    box-shadow: 0 1px 2px rgba(3, 7, 98, 0.06);
+    box-shadow:
+      0 1px 2px rgba(3, 7, 98, 0.06),
+      0 0 0 1px var(--color-rule);
   }
-
-  /* Denah mini di menu: kamar sama dengan Papan, dinding 2px, arsir diperkecil */
-  .minimap {
-    text-decoration: none;
-    color: inherit;
+  .side-link[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--color-carbon);
   }
-  .minimap:hover {
-    background: rgba(255, 255, 255, 0.6);
-  }
-  .minimap-plan {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2px;
-    padding: 2px;
-    background: var(--color-plan-wall);
-    border-radius: 6px;
-  }
-  .minimap-cell {
-    height: 15px;
-    border-radius: 2px;
-  }
-  .minimap-cell.tone-late {
-    background: repeating-linear-gradient(135deg, var(--color-late-soft) 0 3px, var(--color-late-hatch) 3px 4.5px);
-  }
-  .minimap-cell.tone-maint {
-    background: repeating-linear-gradient(135deg, var(--color-maint-soft) 0 3px, var(--color-maint-hatch) 3px 4.5px);
-  }
-  .minimap-utility {
-    background: var(--color-surface-2);
-  }
-  .minimap-corridor {
-    grid-column: 1 / -1;
-    height: 5px;
-    background: #fff;
+  .side-link[aria-current="page"] .side-icon {
+    color: var(--color-carbon);
   }
 
   /* Denah (09 §6 FloorPlan + RoomTile) */
