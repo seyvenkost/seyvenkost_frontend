@@ -73,12 +73,20 @@ function NavRow({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }
   const count = countOf(item);
   return (
     <NavLink to={item.to} end={item.to === "/"} onClick={onNavigate} className="nav-row">
-      <span>{item.label}</span>
-      {count ? (
-        <span className="num font-bold" style={{ color: item.countColor }} aria-label={`${count} perlu tindakan`}>
-          {count}
-        </span>
-      ) : null}
+      {({ isActive }) => (
+        <>
+          <span>{item.label}</span>
+          {count ? (
+            <span
+              className="num font-bold"
+              style={{ color: isActive ? "#fff" : item.countColor }}
+              aria-label={`${count} perlu tindakan`}
+            >
+              {count}
+            </span>
+          ) : null}
+        </>
+      )}
     </NavLink>
   );
 }
@@ -90,7 +98,7 @@ function NavBody({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       <div className="px-2.5">
-        <div className="font-display text-[17px] leading-tight font-semibold">{settings?.name ?? "SiKost"}</div>
+        <div className="font-display text-[19px] leading-tight">{settings?.name ?? "SiKost"}</div>
         <div className="mt-1 text-xs leading-snug text-ink-2">{settings?.address ?? " "}</div>
       </div>
 
@@ -149,7 +157,7 @@ export function TopBar() {
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-wall px-4 py-3 lg:hidden">
-      <Link to="/" className="font-display truncate text-[16px] font-semibold">
+      <Link to="/" className="font-display truncate text-[17px]">
         {settings?.name ?? "SiKost"}
       </Link>
       <RD.Root open={open} onOpenChange={setOpen}>
@@ -158,7 +166,7 @@ export function TopBar() {
           {total ? <span className="num font-bold text-late-ink">{total}</span> : null}
         </RD.Trigger>
         <RD.Portal>
-          <RD.Overlay className="fixed inset-0 z-40 bg-[rgba(31,42,40,0.32)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
+          <RD.Overlay className="fixed inset-0 z-40 bg-[rgba(3,7,98,0.28)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
           <RD.Content
             aria-describedby={undefined}
             className="fixed inset-y-0 right-0 z-50 flex w-[260px] max-w-[85vw] flex-col gap-4 overflow-y-auto bg-wall px-3.5 pt-12 pb-4 data-[state=open]:animate-[drawer-in_200ms_ease-out]"

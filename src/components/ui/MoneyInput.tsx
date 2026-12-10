@@ -13,7 +13,7 @@ export function MoneyInput({ value, onChange, className, ...rest }: MoneyInputPr
   return (
     <div
       className={cx(
-        "flex h-10 items-center rounded-[var(--radius-control)] border border-rule bg-white px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-carbon",
+        "flex h-11 items-center rounded-[var(--radius-input)] border-[1.5px] border-rule bg-white px-3.5 transition-colors focus-within:border-carbon",
         rest["aria-invalid"] && "border-late",
         className,
       )}

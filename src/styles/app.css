@@ -1,48 +1,56 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
-/* Token dari docs/09-DESIGN-SYSTEM.md §9 */
+/*
+ * Token desain. Referensi visual: wickret.cuberto.com — Montserrat tebal dengan tracking rapat,
+ * teks biru ultramarine (bukan hitam), bidang pastel (biru pucat, es, krem, pink, kuning),
+ * tombol berbentuk pil, kartu bersudut besar. Struktur & komponen tetap docs/09.
+ */
 @theme {
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-display: "Unbounded", "Plus Jakarta Sans", sans-serif;
+  --font-sans: "Montserrat", system-ui, sans-serif;
+  --font-display: "Montserrat", system-ui, sans-serif;
 
-  --color-wall: #f2f4f1;
+  --color-wall: #ecf1fd;
   --color-paper: #ffffff;
-  --color-surface-2: #f7f8f6;
-  --color-ink: #1f2a28;
-  --color-ink-2: #66716d;
-  --color-ink-3: #9aa39f;
-  --color-rule: #e4e8e3;
-  --color-carbon: #4b57c4;
-  --color-carbon-strong: #3a45a8;
-  --color-carbon-wash: #eef0fc;
+  --color-surface-2: #f5f8ff;
+  --color-ink: #030762;
+  --color-ink-2: #5b60a3;
+  --color-ink-3: #a1a6d6;
+  --color-rule: #e0e7fa;
+  --color-carbon: #2128bd;
+  --color-carbon-strong: #0019ac;
+  --color-carbon-wash: #e8eefe;
+  --color-bright: #005ffe;
 
-  --color-paid: #3fa266;
-  --color-due: #e0a82e;
-  --color-late: #e0604a;
-  --color-pending: #4b57c4;
-  --color-maint: #c9cfca;
-  --color-paid-soft: #ddf1e4;
-  --color-paid-ink: #1f6b3f;
-  --color-due-soft: #fcefcb;
-  --color-due-ink: #7a5300;
-  --color-late-soft: #fbe1dc;
-  --color-late-ink: #a8321f;
-  --color-pending-soft: #e4e7fb;
-  --color-pending-ink: #3a45a8;
-  --color-maint-soft: #eceeec;
-  --color-maint-ink: #4b5552;
-  --color-power-off: #fdece8;
-  --color-plan-wall: #cdd5ce;
+  --color-paid: #18a46b;
+  --color-due: #ffcc57;
+  --color-late: #f0584a;
+  --color-pending: #2128bd;
+  --color-maint: #e9d6c3;
+  --color-paid-soft: #dcf5ea;
+  --color-paid-ink: #0b6a43;
+  --color-due-soft: #fff1cc;
+  --color-due-ink: #7a5200;
+  --color-late-soft: #ffe5e3;
+  --color-late-ink: #c0352a;
+  --color-late-hatch: #ffcbc5;
+  --color-pending-soft: #dde6ff;
+  --color-pending-ink: #2128bd;
+  --color-maint-soft: #fdf0e5;
+  --color-maint-ink: #7a5a3c;
+  --color-maint-hatch: #f5dfca;
+  --color-power-off: #ffe5e3;
+  --color-plan-wall: #d4dcf5;
 
-  --radius-control: 10px;
-  --radius-chip: 16px;
-  --radius-card: 18px;
-  --radius-panel: 20px;
-  --radius-sheet: 24px;
-  --radius-plate: 7px;
+  --radius-control: 999px;
+  --radius-input: 14px;
+  --radius-chip: 999px;
+  --radius-card: 28px;
+  --radius-panel: 28px;
+  --radius-sheet: 32px;
+  --radius-plate: 8px;
 
-  --shadow-soft: 0 1px 2px rgba(31, 42, 40, 0.05), 0 10px 22px -8px rgba(31, 42, 40, 0.2);
+  --shadow-soft: 0 1px 2px rgba(3, 7, 98, 0.04), 0 18px 40px -18px rgba(33, 40, 189, 0.22);
 }
 
 @layer base {
@@ -78,16 +86,17 @@
 
 @layer components {
   .font-display {
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    letter-spacing: -0.035em;
   }
 
   /* Tombol (09 §6) */
   .btn {
-    height: 38px;
-    padding: 0 14px;
+    height: 40px;
+    padding: 0 18px;
     border-radius: var(--radius-control);
-    border: 1px solid var(--color-rule);
-    background: var(--color-paper);
+    border: 1px solid transparent;
+    background: var(--color-carbon-wash);
     cursor: pointer;
     font-weight: 600;
     font-size: 14px;
@@ -97,10 +106,16 @@
     gap: 6px;
     white-space: nowrap;
     text-decoration: none;
-    color: var(--color-ink);
+    color: var(--color-carbon);
+    transition:
+      background-color 160ms,
+      transform 160ms;
   }
   .btn:hover {
-    background: var(--color-surface-2);
+    background: #dce5fd;
+  }
+  .btn:active {
+    transform: scale(0.97);
   }
   .btn-primary {
     background: var(--color-carbon);
@@ -111,8 +126,11 @@
     background: var(--color-carbon-strong);
   }
   .btn-danger {
-    border-color: var(--color-late);
+    background: var(--color-late-soft);
     color: var(--color-late-ink);
+  }
+  .btn-danger:hover {
+    background: #ffd6d2;
   }
   .btn-text {
     border: 0;
@@ -126,13 +144,13 @@
     text-decoration: underline;
   }
   .btn-sm {
-    height: 30px;
-    padding: 0 10px;
+    height: 32px;
+    padding: 0 13px;
     font-size: 13px;
-    border-radius: 8px;
   }
   .btn-lg {
-    height: 44px;
+    height: 48px;
+    padding: 0 24px;
   }
   .btn:disabled {
     opacity: 0.45;
@@ -141,17 +159,22 @@
 
   /* Form */
   .input {
-    height: 40px;
+    height: 44px;
     width: 100%;
-    border: 1px solid var(--color-rule);
-    border-radius: var(--radius-control);
+    border: 1.5px solid var(--color-rule);
+    border-radius: var(--radius-input);
     background: #fff;
-    padding: 0 12px;
+    padding: 0 14px;
+    transition: border-color 160ms;
   }
   textarea.input {
     height: auto;
     padding: 10px 12px;
     min-height: 80px;
+  }
+  .input:focus {
+    border-color: var(--color-carbon);
+    outline: none;
   }
   .input[aria-invalid="true"] {
     border-color: var(--color-late);
@@ -159,9 +182,9 @@
   .field-label {
     display: block;
     font-size: 13px;
-    font-weight: 500;
-    color: var(--color-ink-2);
-    margin-bottom: 5px;
+    font-weight: 600;
+    color: var(--color-ink);
+    margin-bottom: 6px;
   }
   .field-help {
     font-size: 12px;
@@ -195,7 +218,7 @@
   .card {
     background: var(--color-surface-2);
     border-radius: var(--radius-card);
-    padding: 18px 20px;
+    padding: 22px 24px;
   }
   .hline {
     display: flex;
@@ -211,8 +234,8 @@
   .note {
     background: var(--color-carbon-wash);
     color: var(--color-carbon-strong);
-    border-radius: 12px;
-    padding: 12px 14px;
+    border-radius: 18px;
+    padding: 14px 16px;
     font-size: 13px;
     line-height: 19px;
   }
@@ -220,7 +243,7 @@
   /* Tabel (09 §6) */
   .table-wrap {
     border: 1px solid var(--color-rule);
-    border-radius: 16px;
+    border-radius: 24px;
     overflow: auto;
   }
   .table {
@@ -231,18 +254,19 @@
   }
   .table th {
     text-align: left;
-    font-weight: 500;
-    font-size: 13px;
+    font-weight: 600;
+    font-size: 12.5px;
     color: var(--color-ink-2);
-    background: var(--color-wall);
+    background: var(--color-surface-2);
     padding: 10px 14px;
     border-bottom: 1px solid var(--color-rule);
     white-space: nowrap;
   }
   .table td {
     padding: 0 14px;
-    height: 48px;
+    height: 54px;
     border-bottom: 1px solid var(--color-rule);
+    white-space: nowrap;
   }
   .table tbody tr:last-child td {
     border-bottom: 0;
@@ -299,7 +323,7 @@
     line-height: 22px;
     font-weight: 600;
     color: var(--color-ink);
-    box-shadow: 0 1px 0 rgba(31, 42, 40, 0.1);
+    box-shadow: 0 0 0 1.5px var(--color-rule);
   }
   .plate-sm {
     font-size: 13px;
@@ -312,10 +336,10 @@
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    padding: 9px 12px;
+    padding: 10px 16px;
     border-radius: var(--radius-control);
     color: var(--color-ink);
-    font-weight: 500;
+    font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
   }
@@ -323,10 +347,9 @@
     background: rgba(255, 255, 255, 0.6);
   }
   .nav-row[aria-current="page"] {
-    background: var(--color-paper);
-    color: var(--color-carbon);
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgba(31, 42, 40, 0.06);
+    background: var(--color-carbon);
+    color: #fff;
+    font-weight: 700;
   }
 
   /* Denah mini di menu: kamar sama dengan Papan, dinding 2px, arsir diperkecil */
@@ -351,10 +374,10 @@
     border-radius: 2px;
   }
   .minimap-cell.tone-late {
-    background: repeating-linear-gradient(135deg, #fbe1dc 0 3px, #f2b8ab 3px 4.5px);
+    background: repeating-linear-gradient(135deg, var(--color-late-soft) 0 3px, var(--color-late-hatch) 3px 4.5px);
   }
   .minimap-cell.tone-maint {
-    background: repeating-linear-gradient(135deg, #eef0ee 0 3px, #d9ded9 3px 4.5px);
+    background: repeating-linear-gradient(135deg, var(--color-maint-soft) 0 3px, var(--color-maint-hatch) 3px 4.5px);
   }
   .minimap-utility {
     background: var(--color-surface-2);
@@ -440,7 +463,7 @@
     color: var(--color-due-ink);
   }
   .tone-late {
-    background: repeating-linear-gradient(135deg, #fbe1dc 0 9px, #f6cfc6 9px 11px);
+    background: repeating-linear-gradient(135deg, var(--color-late-soft) 0 9px, var(--color-late-hatch) 9px 11px);
     color: var(--color-late-ink);
   }
   .tone-pending {
@@ -455,7 +478,7 @@
     background: var(--color-wall);
   }
   .tone-maint {
-    background: repeating-linear-gradient(135deg, #eef0ee 0 9px, #e1e5e1 9px 11px);
+    background: repeating-linear-gradient(135deg, var(--color-maint-soft) 0 9px, var(--color-maint-hatch) 9px 11px);
     color: var(--color-maint-ink);
   }
   .room-name {
@@ -506,7 +529,7 @@
   }
   .corridor-line {
     flex: 1;
-    border-top: 1.5px dashed #dde2dd;
+    border-top: 1.5px dashed var(--color-rule);
   }
   .utility {
     background: var(--color-surface-2);
@@ -530,7 +553,7 @@
     width: 14px;
     height: 14px;
     border-radius: 4px;
-    box-shadow: inset 0 0 0 1px rgba(31, 42, 40, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(3, 7, 98, 0.08);
   }
 
   /* Kwitansi (09 §6) */
@@ -601,7 +624,7 @@
   }
   .kanban-card {
     background: #fff;
-    border-radius: 14px;
+    border-radius: 20px;
     padding: 12px 14px;
     border: 1px solid var(--color-rule);
   }

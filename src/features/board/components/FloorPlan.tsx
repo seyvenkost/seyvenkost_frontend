@@ -3,7 +3,7 @@ import { RoomTile } from "./RoomTile";
 
 function Stairs() {
   return (
-    <svg aria-hidden width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="#9AA39F" strokeWidth="1.5">
+    <svg aria-hidden width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="var(--color-ink-3)" strokeWidth="1.5">
       <path d="M1 13h4V9h4V5h4V1h4" />
     </svg>
   );
@@ -43,7 +43,7 @@ export function FloorPlan({ floors, items, selected, onSelect }: FloorPlanProps)
       {floors.map((f) => (
         <section key={f.floor} className="floor" aria-label={`Lantai ${f.floor}`}>
           <div className="floor-label" aria-hidden>
-            <span className="font-display text-[22px] font-semibold">{f.floor}</span>
+            <span className="font-display text-[22px]">{f.floor}</span>
             <span className="text-xs text-ink-2">lantai</span>
           </div>
           <div className="plan">

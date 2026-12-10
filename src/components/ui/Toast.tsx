@@ -43,8 +43,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             className={
               t.tone === "error"
-                ? "max-w-[min(520px,calc(100vw-32px))] rounded-xl bg-late-soft px-4 py-2.5 font-semibold text-late-ink shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)]"
-                : "max-w-[min(520px,calc(100vw-32px))] rounded-xl bg-ink px-4 py-2.5 font-semibold text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,0.4)]"
+                ? "max-w-[min(520px,calc(100vw-32px))] rounded-full bg-late-soft px-5 py-2.5 font-semibold text-late-ink shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)]"
+                : "max-w-[min(520px,calc(100vw-32px))] rounded-full bg-ink px-5 py-2.5 font-semibold text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,0.4)]"
             }
           >
             {t.text}

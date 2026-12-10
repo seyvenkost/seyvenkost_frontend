@@ -7,8 +7,8 @@ import { cx } from "@/lib/cx";
 function DoorSwing() {
   return (
     <svg aria-hidden width="26" height="26" viewBox="0 0 26 26">
-      <path d="M26 26V0" stroke="#7E8985" strokeWidth="2" />
-      <path d="M26 0A26 26 0 0 0 0 26" fill="none" stroke="#9AA39F" strokeWidth="1.2" strokeDasharray="2 2" />
+      <path d="M26 26V0" stroke="var(--color-ink-2)" strokeWidth="2" />
+      <path d="M26 0A26 26 0 0 0 0 26" fill="none" stroke="var(--color-ink-3)" strokeWidth="1.2" strokeDasharray="2 2" />
     </svg>
   );
 }

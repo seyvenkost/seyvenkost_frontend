@@ -62,10 +62,10 @@ export function BoardPage() {
         <div className="max-w-[640px]">
           <p className="text-sm font-semibold text-ink-2">{s ? monthName(s.month) : " "}</p>
           {s ? (
-            <h1 className="font-display mt-1 text-[22px] leading-snug font-medium">
+            <h1 className="font-display mt-1 text-[28px] leading-[1.18]">
               {s.paid_count} dari {s.occupied} penghuni sudah lunas bulan ini.{" "}
               {s.outstanding > 0 ? (
-                <span className="text-ink-2">
+                <span className="font-semibold text-ink-2">
                   Sisa tagihan {formatRupiah(s.outstanding)} di {s.outstanding_rooms} kamar.
                 </span>
               ) : (

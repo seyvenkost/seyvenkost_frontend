@@ -15,13 +15,13 @@ export function Dialog({ open, onOpenChange, title, description, children, width
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(31,42,40,0.32)]" />
+        <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(3,7,98,0.28)]" />
         <RD.Content
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[22px] bg-paper p-6 shadow-[0_24px_60px_-20px_rgba(31,42,40,0.4)]"
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[28px] bg-paper p-6 shadow-[0_24px_60px_-20px_rgba(3,7,98,0.35)]"
           style={{ maxWidth: width }}
         >
           <div className="mb-1.5 flex items-start justify-between gap-4">
-            <RD.Title className="font-display text-[20px] font-medium">{title}</RD.Title>
+            <RD.Title className="font-display text-[22px]">{title}</RD.Title>
             <RD.Close className="btn btn-text text-ink-2" aria-label="Tutup">
               <X size={20} aria-hidden />
             </RD.Close>

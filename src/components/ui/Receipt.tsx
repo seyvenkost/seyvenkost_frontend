@@ -34,7 +34,7 @@ export function Receipt({ invoice: i, payment: pay, variant = "full", property }
       {!mini ? <div className="perforation" aria-hidden /> : null}
       <div className={cx("receipt", mini && "receipt-mini")}>
         <div className="flex items-baseline justify-between gap-3">
-          <span className={cx("font-display font-medium", mini ? "text-sm" : "text-lg")}>
+          <span className={cx("font-display", mini ? "text-sm" : "text-lg")}>
             {pay ? "Kwitansi" : `Tagihan ${monthName(i.period.slice(0, 7))}`}
           </span>
           <span className="text-[13px] font-bold text-carbon">{pay ? pay.receipt_number : i.number}</span>
@@ -58,14 +58,14 @@ export function Receipt({ invoice: i, payment: pay, variant = "full", property }
             </div>
           </>
         ) : null}
-        <div className="mt-3 border-t border-dashed border-[#D5DAD5] pt-2.5 text-[13px] leading-6">
+        <div className="mt-3 border-t border-dashed border-[var(--color-rule)] pt-2.5 text-[13px] leading-6">
           {i.items.map((it) => (
             <div key={it.id} className="flex justify-between gap-3">
               <span>{it.label}</span>
               <span className="tabular-nums">{formatNumber(it.amount)}</span>
             </div>
           ))}
-          <div className="mt-1.5 flex justify-between border-t border-ink pt-1.5 font-display text-base font-medium">
+          <div className="mt-1.5 flex justify-between border-t border-ink pt-1.5 font-display text-base">
             <span>Total</span>
             <span>{formatRupiah(pay ? pay.amount : i.total)}</span>
           </div>
@@ -84,7 +84,7 @@ export function Receipt({ invoice: i, payment: pay, variant = "full", property }
               </span>
               <span className="stamp">LUNAS</span>
             </div>
-            <div className="mt-3 border-t border-dashed border-[#D5DAD5] pt-2.5 text-xs text-ink-2">
+            <div className="mt-3 border-t border-dashed border-[var(--color-rule)] pt-2.5 text-xs text-ink-2">
               Diterima {pay.verified_at ? formatDate(jakartaDate(pay.verified_at)) : ""}, {methodText}. Diverifikasi oleh{" "}
               {pay.verified_by}.
             </div>

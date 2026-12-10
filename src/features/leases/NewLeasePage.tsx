@@ -186,7 +186,7 @@ export function NewLeasePage() {
           <section className="receipt" aria-label="Pratinjau tagihan pertama">
             <div className="perforation" aria-hidden />
             <div className="p-5">
-              <p className="text-xs font-semibold tracking-wide text-ink-2 uppercase">Pratinjau tagihan pertama</p>
+              <p className="text-[13px] font-semibold text-ink-2">Pratinjau tagihan pertama</p>
               <p className="font-display mt-1 text-lg">{settings.data?.name ?? "Kost"}</p>
               <p className="text-[13px] text-ink-2">
                 {roomCode ? `Kamar ${roomCode}` : "Kamar belum dipilih"} ·{" "}

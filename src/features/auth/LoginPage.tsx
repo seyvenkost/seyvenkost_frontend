@@ -7,23 +7,23 @@ import { useAuth } from "./AuthProvider";
 
 /** Denah dekoratif bergaya gambar arsitek untuk sisi kiri login (docs/10 A1). */
 function BlueprintArt() {
-  const tones = ["#DDF1E4", "#DDF1E4", "#DDF1E4", "#FBE1DC", "#FCEFCB", "#E4E7FB", "#DDF1E4", "#FFFFFF", "#FBE1DC", "#ECEEEC"];
+  const tones = ["var(--color-paid-soft)", "var(--color-paid-soft)", "var(--color-paid-soft)", "var(--color-late-soft)", "var(--color-due-soft)", "var(--color-pending-soft)", "var(--color-paid-soft)", "#fff", "var(--color-late-soft)", "var(--color-maint-soft)"];
   return (
     <svg viewBox="0 0 360 300" className="w-full max-w-[420px]" aria-hidden>
       {[0, 1].map((f) => (
         <g key={f} transform={`translate(0 ${f * 150})`}>
-          <rect x="1.5" y="1.5" width="357" height="132" rx="16" fill="#CDD5CE" />
+          <rect x="1.5" y="1.5" width="357" height="132" rx="16" fill="var(--color-plan-wall)" />
           {[0, 1, 2].map((c) => (
             <rect key={`t${c}`} x={4.5 + c * 117.3} y="4.5" width="114.3" height="48" fill={tones[f * 5 + c]} />
           ))}
           <rect x="4.5" y="55.5" width="351" height="22" fill="#fff" />
-          <line x1="20" y1="66.5" x2="340" y2="66.5" stroke="#DDE2DD" strokeDasharray="4 4" />
+          <line x1="20" y1="66.5" x2="340" y2="66.5" stroke="var(--color-rule)" strokeDasharray="4 4" />
           {[0, 1].map((c) => (
             <rect key={`b${c}`} x={4.5 + c * 117.3} y="80.5" width="114.3" height="50" fill={tones[f * 5 + 3 + c]} />
           ))}
-          <rect x="239.1" y="80.5" width="116.4" height="50" fill="#F7F8F6" />
+          <rect x="239.1" y="80.5" width="116.4" height="50" fill="var(--color-surface-2)" />
           {[0, 1, 2].map((c) => (
-            <text key={`n${c}`} x={14 + c * 117.3} y="24" fontFamily="Unbounded" fontSize="11" fontWeight="600" fill="#1F2A28">
+            <text key={`n${c}`} x={14 + c * 117.3} y="24" fontFamily="Montserrat, sans-serif" fontSize="11" fontWeight="700" fill="var(--color-ink)">
               {String(f * 5 + c + 1).padStart(2, "0")}
             </text>
           ))}
@@ -66,13 +66,13 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen">
       <div className="hidden w-[40%] flex-col justify-between bg-wall p-12 md:flex">
-        <div className="font-display text-lg font-semibold">SiKost</div>
+        <div className="font-display text-xl">SiKost</div>
         <BlueprintArt />
         <p className="max-w-[340px] text-ink-2">Tagihan, bukti transfer, listrik, dan pintu kamar dalam satu denah.</p>
       </div>
       <div className="flex flex-1 items-center justify-center bg-paper p-6">
         <form onSubmit={submit} className="flex w-full max-w-[380px] flex-col gap-4" noValidate>
-          <h1 className="font-display text-2xl leading-8 font-medium">Masuk ke SiKost</h1>
+          <h1 className="font-display text-[30px] leading-9">Masuk ke SiKost</h1>
           {error ? (
             <div role="alert" className="rounded-xl bg-late-soft px-3.5 py-3 font-semibold text-late-ink">
               {error}

@@ -80,7 +80,7 @@ export function PaymentsPage() {
                   onClick={() => select(p.id)}
                   aria-current={current?.id === p.id}
                   className={cx(
-                    "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left",
+                    "flex w-full items-center gap-3 rounded-[20px] px-3.5 py-3 text-left",
                     current?.id === p.id ? "bg-carbon-wash" : "hover:bg-surface-2",
                   )}
                 >
@@ -163,7 +163,7 @@ function PaymentReview({
 
   return (
     <section className="card grid gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_300px]" aria-label={`Pembayaran ${p.tenant_name}`}>
-      <div className="flex min-h-[320px] items-center justify-center overflow-hidden rounded-lg bg-surface-2">
+      <div className="flex min-h-[320px] items-center justify-center overflow-hidden rounded-[22px] bg-surface-2">
         {p.proof_url ? (
           <img src={p.proof_url} alt={`Bukti transfer ${p.tenant_name}`} className="max-h-[520px] w-auto object-contain" />
         ) : (

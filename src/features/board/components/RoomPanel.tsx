@@ -27,7 +27,7 @@ export function RoomPanel({ item, today, property, onClose }: RoomPanelProps) {
       <header className="flex items-start gap-3">
         <span className="plate">{item.code}</span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg leading-tight font-semibold">
+          <h2 className="font-display text-xl leading-tight">
             {item.tenant ? item.tenant.name : `Kamar ${item.code}`}
           </h2>
           <p className="text-[13px] text-ink-2">
