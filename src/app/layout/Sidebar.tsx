@@ -73,20 +73,12 @@ function NavRow({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }
   const count = countOf(item);
   return (
     <NavLink to={item.to} end={item.to === "/"} onClick={onNavigate} className="nav-row">
-      {({ isActive }) => (
-        <>
-          <span>{item.label}</span>
-          {count ? (
-            <span
-              className="num font-bold"
-              style={{ color: isActive ? "#fff" : item.countColor }}
-              aria-label={`${count} perlu tindakan`}
-            >
-              {count}
-            </span>
-          ) : null}
-        </>
-      )}
+      <span>{item.label}</span>
+      {count ? (
+        <span className="num font-bold" style={{ color: item.countColor }} aria-label={`${count} perlu tindakan`}>
+          {count}
+        </span>
+      ) : null}
     </NavLink>
   );
 }
@@ -98,7 +90,7 @@ function NavBody({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       <div className="px-2.5">
-        <div className="font-display text-[19px] leading-tight">{settings?.name ?? "SiKost"}</div>
+        <div className="font-display text-[17px] leading-tight">{settings?.name ?? "SiKost"}</div>
         <div className="mt-1 text-xs leading-snug text-ink-2">{settings?.address ?? " "}</div>
       </div>
 

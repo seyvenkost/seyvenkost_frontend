@@ -258,12 +258,12 @@
     font-size: 12.5px;
     color: var(--color-ink-2);
     background: var(--color-surface-2);
-    padding: 10px 14px;
+    padding: 10px 12px;
     border-bottom: 1px solid var(--color-rule);
     white-space: nowrap;
   }
   .table td {
-    padding: 0 14px;
+    padding: 0 12px;
     height: 54px;
     border-bottom: 1px solid var(--color-rule);
     white-space: nowrap;
@@ -336,10 +336,10 @@
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 16px;
-    border-radius: var(--radius-control);
+    padding: 9px 12px;
+    border-radius: 10px;
     color: var(--color-ink);
-    font-weight: 600;
+    font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
   }
@@ -347,9 +347,10 @@
     background: rgba(255, 255, 255, 0.6);
   }
   .nav-row[aria-current="page"] {
-    background: var(--color-carbon);
-    color: #fff;
-    font-weight: 700;
+    background: var(--color-paper);
+    color: var(--color-carbon);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(3, 7, 98, 0.06);
   }
 
   /* Denah mini di menu: kamar sama dengan Papan, dinding 2px, arsir diperkecil */
