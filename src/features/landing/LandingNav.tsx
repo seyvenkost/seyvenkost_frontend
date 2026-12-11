@@ -2,16 +2,18 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import * as RD from "@radix-ui/react-dialog";
 import { ArrowRight, Menu, X } from "lucide-react";
-import { Mark } from "@/components/ui/Logo";
+import { LineMark } from "./art";
 
 export const SECTIONS = [
   { id: "beranda", label: "Beranda" },
   { id: "fitur", label: "Fitur" },
   { id: "multi-kost", label: "Multi-kost" },
-  { id: "cara-kerja", label: "Cara kerja" },
-  { id: "penghuni", label: "Aplikasi penghuni" },
+  { id: "peran", label: "Untuk siapa" },
   { id: "tanya-jawab", label: "Tanya jawab" },
 ] as const;
+
+const LEFT = SECTIONS.slice(1, 3);
+const RIGHT = SECTIONS.slice(3);
 
 /** Bagian yang sedang terlihat (untuk menyorot menu). */
 function useActiveSection() {
@@ -26,7 +28,6 @@ function useActiveSection() {
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
         if (visible[0]) setActive(visible[0].target.id);
       },
-      // Garis tengah atas layar: bagian yang melewati 35% tinggi layar dianggap aktif.
       { rootMargin: "-35% 0px -60% 0px", threshold: [0, 0.25, 0.5, 1] },
     );
     els.forEach((el) => io.observe(el));
@@ -35,76 +36,48 @@ function useActiveSection() {
   return active;
 }
 
+function Tab({ id, label, active }: { id: string; label: string; active: string }) {
+  return (
+    <a href={`#${id}`} aria-current={active === id ? "true" : undefined} className="landing-tab">
+      {label}
+    </a>
+  );
+}
+
 /**
- * Navbar halaman depan (mengikuti pola NALAR):
- * di puncak halaman selebar layar dengan garis bawah tipis; setelah digulir menjadi pil putih melayang;
- * bersembunyi saat menggulir ke bawah dan muncul lagi saat menggulir ke atas (atau saat ada fokus keyboard).
+ * Navbar halaman depan: menu dan dua tautan di kiri, logo di tengah, dua tautan dan tombol masuk di kanan.
+ * Di atas latar oranye beranda tampil transparan dengan teks putih; setelah digulir menjadi pil krem melayang.
  */
 export function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const active = useActiveSection();
 
   useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 24);
-      if (y < 160) setHidden(false);
-      else if (Math.abs(y - last) > 6) setHidden(y > last);
-      last = y;
-    };
+    const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <header data-scrolled={scrolled} data-hidden={hidden && !open} className="landing-nav">
+    <header data-scrolled={scrolled} className="landing-nav">
       <div className="landing-nav-inner">
-        <a href="#beranda" className="landing-brand no-underline" aria-label="SiKost, kembali ke atas">
-          <Mark size={26} />
-          <span>SiKost</span>
-        </a>
-
-        <nav aria-label="Bagian halaman" className="hidden items-center gap-3.5 lg:flex">
-          <ul className="landing-tray">
-            {SECTIONS.map((s) => (
-              <li key={s.id}>
-                <a
-                  href={`#${s.id}`}
-                  aria-current={active === s.id ? "true" : undefined}
-                  className="landing-tab"
-                >
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <Link to="/login" className="landing-cta">
-            <span>
-              Masuk<span className="hidden sm:inline"> ke SiKost</span>
-            </span>
-            <ArrowRight size={15} aria-hidden />
-          </Link>
+        <div className="landing-side">
           <RD.Root open={open} onOpenChange={setOpen}>
-            <RD.Trigger className="landing-burger lg:hidden" aria-label="Buka menu">
+            <RD.Trigger className="landing-burger" aria-label="Buka menu">
               <Menu size={18} aria-hidden />
             </RD.Trigger>
             <RD.Portal>
-              <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(21,33,59,0.32)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
-              <RD.Content className="fixed inset-y-0 left-0 z-50 flex w-[300px] max-w-[85vw] flex-col bg-paper shadow-[0_24px_60px_-20px_rgba(21,33,59,0.4)] data-[state=open]:animate-[drawer-in_220ms_ease-out]">
-                <div className="flex items-center justify-between border-b border-rule px-5 py-4">
+              <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(60,30,5,0.32)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
+              <RD.Content className="fixed inset-y-0 left-0 z-50 flex w-[320px] max-w-[86vw] flex-col bg-[#fff9f2] text-[#17120d] shadow-[0_24px_60px_-20px_rgba(90,40,0,0.45)] data-[state=open]:animate-[drawer-in_220ms_ease-out]">
+                <div className="flex items-center justify-between border-b border-[#efe3d3] px-5 py-4">
                   <RD.Title className="text-[17px] font-bold">Menu</RD.Title>
-                  <RD.Close className="landing-burger" aria-label="Tutup menu">
+                  <RD.Close className="landing-drawer-close" aria-label="Tutup menu">
                     <X size={16} aria-hidden />
                   </RD.Close>
                 </div>
-                <RD.Description className="px-5 pt-4 text-[13px] text-ink-2">
+                <RD.Description className="px-5 pt-4 text-[13px] text-[#6a5f55]">
                   Bagian halaman dan masuk
                 </RD.Description>
                 <nav aria-label="Bagian halaman" className="flex flex-col px-3 py-2">
@@ -114,20 +87,41 @@ export function LandingNav() {
                       href={`#${s.id}`}
                       onClick={() => setOpen(false)}
                       aria-current={active === s.id ? "true" : undefined}
-                      className="rounded-xl px-3 py-3 text-[16px] font-semibold text-ink no-underline hover:bg-wall aria-[current=true]:text-carbon"
+                      className="rounded-xl px-3 py-3 text-[16px] font-semibold text-[#17120d] no-underline hover:bg-[#f8ece0] aria-[current=true]:text-[#d9600f]"
                     >
                       {s.label}
                     </a>
                   ))}
                 </nav>
                 <div className="px-5 pt-2">
-                  <Link to="/login" className="btn btn-primary btn-lg w-full !rounded-xl">
+                  <Link to="/login" className="lp-pill lp-pill-orange w-full">
                     Masuk ke SiKost
                   </Link>
                 </div>
               </RD.Content>
             </RD.Portal>
           </RD.Root>
+          <nav aria-label="Bagian halaman" className="ml-6 hidden items-center gap-1 lg:flex">
+            {LEFT.map((s) => (
+              <Tab key={s.id} {...s} active={active} />
+            ))}
+          </nav>
+        </div>
+
+        <a href="#beranda" className="landing-brand" aria-label="SiKost, kembali ke atas">
+          <LineMark size={scrolled ? 34 : 40} />
+        </a>
+
+        <div className="landing-side justify-end">
+          <nav aria-label="Bagian halaman lainnya" className="mr-6 hidden items-center gap-1 lg:flex">
+            {RIGHT.map((s) => (
+              <Tab key={s.id} {...s} active={active} />
+            ))}
+          </nav>
+          <Link to="/login" className="landing-cta">
+            <span>Masuk</span>
+            <ArrowRight size={15} aria-hidden />
+          </Link>
         </div>
       </div>
     </header>
