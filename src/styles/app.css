@@ -513,7 +513,18 @@
       radial-gradient(30% 30% at 74% 62%, rgb(185 222 255 / 38%), transparent 70%);
     animation: lp-drift 22s ease-in-out infinite alternate;
   }
-  /* Halaman masuk: form sederhana + panel denah di atas kertas kotak-kotak */
+  /* Halaman masuk: satu lembar pas layar, form di kiri + panel denah bergradasi biru di kanan */
+  .lp-sheet-fit {
+    overflow: hidden;
+    border-radius: 28px;
+    background: #fff;
+    box-shadow: 0 40px 80px -30px rgb(30 70 130 / 22%);
+  }
+  @media (min-width: 1024px) {
+    .lp-sheet-fit {
+      border-radius: 40px;
+    }
+  }
   .lp-label {
     display: block;
     margin-bottom: 6px;
@@ -526,7 +537,7 @@
     height: 46px;
     padding: 0 14px;
     border: 1px solid #d5dfea;
-    border-radius: 10px;
+    border-radius: 14px;
     background: #fff;
     color: #0f1e33;
     font-size: 15px;
@@ -539,8 +550,8 @@
   }
   .lp-input:focus {
     outline: none;
-    border-color: #2f6fc0;
-    box-shadow: 0 0 0 3px rgb(47 111 192 / 14%);
+    border-color: #4f97e2;
+    box-shadow: 0 0 0 4px rgb(79 151 226 / 15%);
   }
   .login-btn {
     display: inline-flex;
@@ -548,10 +559,11 @@
     justify-content: center;
     gap: 8px;
     width: 100%;
-    height: 46px;
+    height: 48px;
     border: 0;
-    border-radius: 10px;
-    background: #2f6fc0;
+    border-radius: 999px;
+    background: #3b7fd0;
+    box-shadow: 0 10px 22px -12px rgb(59 127 208 / 60%);
     color: #fff;
     font-size: 15px;
     font-weight: 600;
@@ -559,22 +571,14 @@
     transition: background-color 150ms;
   }
   .login-btn:hover {
-    background: #285fa6;
+    background: #3373c2;
   }
   .login-btn:active {
-    background: #234f8a;
+    background: #2c66ad;
   }
   .login-btn:disabled {
     opacity: 0.75;
     cursor: progress;
-  }
-  .login-grid {
-    background-color: #f3f7fc;
-    background-image:
-      linear-gradient(rgb(47 111 192 / 7%) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(47 111 192 / 7%) 1px, transparent 1px);
-    background-size: 24px 24px;
-    box-shadow: inset 0 0 0 1px #e3ebf4;
   }
   .login-enter {
     animation: login-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
