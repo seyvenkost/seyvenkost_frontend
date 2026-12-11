@@ -1,6 +1,4 @@
-import { useId } from "react";
-
-/** Hiasan halaman depan: tanda SiKost bergaris, kelopak garis tipis, dan teks melengkung. */
+/** Hiasan halaman depan: tanda SiKost bergaris dan garis kelopak tipis untuk latar. */
 
 /** Tanda SiKost versi garis (denah 2x2 kamar), mengikuti warna teks. */
 export function LineMark({ size = 40 }: { size?: number }) {
@@ -53,25 +51,6 @@ export function Petals({ tone = "light" }: { tone?: "light" | "warm" }) {
           />
         ))}
       </g>
-    </svg>
-  );
-}
-
-/** Tulisan kecil berjarak lebar yang melengkung di bawah logo. */
-export function CurvedText({ text, width = 180 }: { text: string; width?: number }) {
-  const id = useId();
-  return (
-    <svg width={width} height={width * 0.22} viewBox="0 0 200 44" aria-hidden className="block">
-      <defs>
-        <path id={id} d="M 14 8 Q 100 52 186 8" />
-      </defs>
-      <circle cx="10" cy="6" r="1.6" fill="currentColor" fillOpacity="0.6" />
-      <circle cx="190" cy="6" r="1.6" fill="currentColor" fillOpacity="0.6" />
-      <text fill="currentColor" fillOpacity="0.85" fontSize="10.5" letterSpacing="5.5" fontWeight="500">
-        <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
-          {text}
-        </textPath>
-      </text>
     </svg>
   );
 }

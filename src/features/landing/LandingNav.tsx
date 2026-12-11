@@ -46,7 +46,7 @@ function Tab({ id, label, active }: { id: string; label: string; active: string 
 
 /**
  * Navbar halaman depan: menu dan dua tautan di kiri, logo di tengah, dua tautan dan tombol masuk di kanan.
- * Di atas latar oranye beranda tampil transparan dengan teks putih; setelah digulir menjadi pil krem melayang.
+ * Di atas latar biru beranda tampil transparan dengan teks putih; setelah digulir menjadi pil putih melayang.
  */
 export function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
@@ -69,15 +69,15 @@ export function LandingNav() {
               <Menu size={18} aria-hidden />
             </RD.Trigger>
             <RD.Portal>
-              <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(60,30,5,0.32)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
-              <RD.Content className="fixed inset-y-0 left-0 z-50 flex w-[320px] max-w-[86vw] flex-col bg-[#fff9f2] text-[#17120d] shadow-[0_24px_60px_-20px_rgba(90,40,0,0.45)] data-[state=open]:animate-[drawer-in_220ms_ease-out]">
-                <div className="flex items-center justify-between border-b border-[#efe3d3] px-5 py-4">
+              <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(10,25,50,0.32)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
+              <RD.Content className="fixed inset-y-0 left-0 z-50 flex w-[320px] max-w-[86vw] flex-col bg-[#f7fbff] text-[#0f1e33] shadow-[0_24px_60px_-20px_rgba(15,40,80,0.45)] data-[state=open]:animate-[drawer-in_220ms_ease-out]">
+                <div className="flex items-center justify-between border-b border-[#e3ebf4] px-5 py-4">
                   <RD.Title className="text-[17px] font-bold">Menu</RD.Title>
                   <RD.Close className="landing-drawer-close" aria-label="Tutup menu">
                     <X size={16} aria-hidden />
                   </RD.Close>
                 </div>
-                <RD.Description className="px-5 pt-4 text-[13px] text-[#6a5f55]">
+                <RD.Description className="px-5 pt-4 text-[13px] text-[#55657a]">
                   Bagian halaman dan masuk
                 </RD.Description>
                 <nav aria-label="Bagian halaman" className="flex flex-col px-3 py-2">
@@ -87,14 +87,14 @@ export function LandingNav() {
                       href={`#${s.id}`}
                       onClick={() => setOpen(false)}
                       aria-current={active === s.id ? "true" : undefined}
-                      className="rounded-xl px-3 py-3 text-[16px] font-semibold text-[#17120d] no-underline hover:bg-[#f8ece0] aria-[current=true]:text-[#d9600f]"
+                      className="rounded-xl px-3 py-3 text-[16px] font-semibold text-[#0f1e33] no-underline hover:bg-[#eef4fa] aria-[current=true]:text-[#1769c2]"
                     >
                       {s.label}
                     </a>
                   ))}
                 </nav>
                 <div className="px-5 pt-2">
-                  <Link to="/login" className="lp-pill lp-pill-orange w-full">
+                  <Link to="/login" className="lp-pill lp-pill-primary w-full">
                     Masuk ke SiKost
                   </Link>
                 </div>
@@ -109,7 +109,8 @@ export function LandingNav() {
         </div>
 
         <a href="#beranda" className="landing-brand" aria-label="SiKost, kembali ke atas">
-          <LineMark size={scrolled ? 34 : 40} />
+          <LineMark size={30} />
+          <span>SiKost</span>
         </a>
 
         <div className="landing-side justify-end">

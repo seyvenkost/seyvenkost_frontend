@@ -17,12 +17,12 @@ import {
   Zap,
 } from "lucide-react";
 import { LandingNav, SECTIONS } from "./LandingNav";
-import { CurvedText, LineMark, Petals } from "./art";
+import { LineMark, Petals } from "./art";
 
 /**
  * Halaman depan untuk pengunjung yang belum masuk (path "/").
- * Gaya hangat: seluruh halaman berada di satu lembar krem bersudut bulat; beranda, multi-kost, dan ajakan
- * memakai latar oranye bergradasi dengan kelopak garis tipis. Semua visual contoh statis, bukan data asli.
+ * Gaya biru langit: seluruh halaman berada di satu lembar putih kebiruan bersudut bulat; beranda, multi-kost,
+ * dan ajakan memakai latar biru bergradasi dengan garis tipis samar. Semua visual contoh statis, bukan data asli.
  */
 
 function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -33,13 +33,13 @@ function Container({ children, className = "" }: { children: ReactNode; classNam
 
 function HeroNotice() {
   return (
-    <div className="lp-glass w-[270px] -rotate-6 p-4" aria-hidden>
+    <div className="lp-glass w-[270px] -rotate-2 p-4" aria-hidden>
       <div className="flex items-center gap-2 text-[12px] font-semibold text-white/80">
         <Receipt size={14} /> Bukti transfer masuk
       </div>
       <p className="mt-2 text-[16px] font-semibold">Sari · kamar 05</p>
       <p className="num text-[13px] text-white/75">Rp1.200.000 · BCA · 09.12</p>
-      <div className="mt-3 grid h-9 place-items-center rounded-full bg-white text-[13px] font-bold text-[#d9600f]">
+      <div className="mt-3 grid h-9 place-items-center rounded-full bg-white text-[13px] font-bold text-[#1769c2]">
         Setujui pembayaran
       </div>
     </div>
@@ -63,7 +63,7 @@ const MINI_TONE = {
 
 function HeroBoard() {
   return (
-    <div className="lp-glass w-[260px] rotate-6 p-4" aria-hidden>
+    <div className="lp-glass w-[260px] rotate-2 p-4" aria-hidden>
       <div className="flex items-center justify-between text-[12px] font-semibold text-white/80">
         <span>Kost Melati</span>
         <span>Desember</span>
@@ -91,12 +91,12 @@ const PHONE_ROWS = [
   { no: "03", name: "Nadia", note: "Jatuh tempo 15 Des", tag: "Tempo", tone: "text-[#7a5200]" },
 ];
 
-/** HP berisi layar papan SiKost, berdiri di depan lingkaran oranye. */
+/** HP berisi layar papan SiKost, berdiri di depan lingkaran biru. */
 function PhoneOnCircle() {
   return (
     <div className="relative mx-auto h-[540px] w-full max-w-[460px]" aria-hidden>
-      <div className="absolute inset-x-0 bottom-0 mx-auto aspect-square w-full max-w-[440px] rounded-full bg-[radial-gradient(circle_at_30%_30%,#f7b26a,#ee8a2a_55%,#e2701c)]" />
-      <div className="absolute top-0 left-1/2 w-[300px] -translate-x-1/2 overflow-hidden rounded-[34px] bg-[linear-gradient(170deg,#6c5244,#9a8f8c_45%,#d98a47)] p-4 pb-0 text-white shadow-[0_30px_60px_-28px_rgba(80,30,0,0.6)]">
+      <div className="absolute inset-x-0 bottom-0 mx-auto aspect-square w-full max-w-[440px] rounded-full bg-[radial-gradient(circle_at_30%_30%,#9fd3fa,#4aa6ec_55%,#2a83d6)]" />
+      <div className="absolute top-0 left-1/2 w-[300px] -translate-x-1/2 overflow-hidden rounded-[34px] bg-[linear-gradient(170deg,#1d3f6e,#3f78b8_45%,#6cb6ee)] p-4 pb-0 text-white shadow-[0_30px_60px_-28px_rgba(10,35,80,0.6)]">
         <div className="flex items-center justify-between">
           <ChevronLeft size={18} className="text-white/80" />
           <span className="text-[17px] font-semibold">Kost Melati</span>
@@ -109,17 +109,17 @@ function PhoneOnCircle() {
           </span>
           <span>Terbit 1 Des</span>
         </div>
-        <div className="mt-2 flex items-center justify-between rounded-2xl bg-[#ffd3a1] px-4 py-3 text-[14px] font-semibold text-[#3a2410]">
+        <div className="mt-2 flex items-center justify-between rounded-2xl bg-[#d6ebff] px-4 py-3 text-[14px] font-semibold text-[#0f2c52]">
           Papan kamar <ChevronRight size={16} />
         </div>
         <div className="mt-4 text-[11.5px] text-white/80">Perlu dicek</div>
-        <div className="mt-2 rounded-2xl bg-white px-4 py-3 text-[#17120d]">
+        <div className="mt-2 rounded-2xl bg-white px-4 py-3 text-[#0f1e33]">
           <div className="flex items-center justify-between">
             <span className="text-[14px] font-semibold">Sari · kamar 05</span>
-            <ChevronRight size={16} className="text-[#a3978b]" />
+            <ChevronRight size={16} className="text-[#93a1b3]" />
           </div>
-          <p className="mt-0.5 text-[11.5px] text-[#6a5f55]">Bukti transfer Rp1.200.000 menunggu dicek</p>
-          <p className="mt-2 flex items-center gap-1.5 text-[11.5px] font-semibold text-[#6a5f55]">
+          <p className="mt-0.5 text-[11.5px] text-[#55657a]">Bukti transfer Rp1.200.000 menunggu dicek</p>
+          <p className="mt-2 flex items-center gap-1.5 text-[11.5px] font-semibold text-[#55657a]">
             <Receipt size={13} /> Bukti bayar
           </p>
         </div>
@@ -148,19 +148,19 @@ const TILTS = [
     icon: <FileText size={30} strokeWidth={1.4} />,
     title: "Tagihan terbit sendiri",
     body: "Bernomor, tepat tanggal tagih, denda dihitung otomatis.",
-    rot: "-rotate-[10deg]",
+    rot: "",
   },
   {
     icon: <Receipt size={30} strokeWidth={1.4} />,
     title: "Bukti transfer",
     body: "Penghuni mengunggah, Anda menyetujui. Kwitansi terbit.",
-    rot: "-rotate-[2deg]",
+    rot: "",
   },
   {
     icon: <IdCard size={30} strokeWidth={1.4} />,
     title: "Data KTP penghuni",
     body: "Satu kamar 2–3 orang tetap tercatat lengkap.",
-    rot: "rotate-[8deg]",
+    rot: "",
   },
 ];
 
@@ -198,21 +198,21 @@ const ROLES = [
     chip: "Semua kost",
     name: "Pemilik kost",
     role: "Admin: keuangan, staf, dan pengaturan",
-    bg: "bg-[radial-gradient(circle_at_30%_25%,#f9b56d,#ee7d19_70%)]",
+    bg: "bg-[radial-gradient(circle_at_30%_25%,#8fcbf7,#2b8de0_70%)]",
   },
   {
     icon: <UserCog size={64} strokeWidth={1.1} />,
     chip: "Izin per kost",
     name: "Penjaga & staf",
     role: "Staf: hanya kost dan izin yang diberikan",
-    bg: "bg-[radial-gradient(circle_at_30%_25%,#f3d9bd,#d9a77a_75%)]",
+    bg: "bg-[radial-gradient(circle_at_30%_25%,#dcecfb,#8db7e0_75%)]",
   },
   {
     icon: <Smartphone size={64} strokeWidth={1.1} />,
     chip: "Aplikasi HP",
     name: "Penghuni",
     role: "Tagihan, bukti bayar, pintu, dan laporan",
-    bg: "bg-[radial-gradient(circle_at_30%_25%,#f6c08a,#c9561a_80%)]",
+    bg: "bg-[radial-gradient(circle_at_30%_25%,#9ccaf2,#1f5fae_80%)]",
   },
 ];
 
@@ -244,16 +244,17 @@ const FAQ = [
 function TiltedScreenLeft() {
   return (
     <div
-      className="absolute top-[40px] -left-[60px] hidden w-[300px] -rotate-[32deg] flex-col gap-4 lg:flex"
+      className="absolute top-[40px] -left-[40px] hidden w-[300px] -rotate-[12deg] flex-col gap-4 lg:flex"
       aria-hidden
     >
       <div className="lp-glass p-6">
-        <div className="text-[22px] leading-tight font-bold tracking-[0.04em]">SIKOST</div>
-        <CurvedText text="SELAMAT DATANG" width={150} />
-        <div className="mt-6 rounded-2xl bg-white/90 p-4 text-[#17120d]">
-          <div className="text-[12px] font-semibold text-[#6a5f55]">Tagihan Januari</div>
+        <div className="flex items-center gap-2 text-[15px] font-bold">
+          <LineMark size={22} /> SiKost
+        </div>
+        <div className="mt-5 rounded-2xl bg-white/90 p-4 text-[#0f1e33]">
+          <div className="text-[12px] font-semibold text-[#55657a]">Tagihan Januari</div>
           <div className="num text-[22px] font-bold">Rp1.450.000</div>
-          <div className="text-[12px] text-[#6a5f55]">Jatuh tempo 1 Jan 2027</div>
+          <div className="text-[12px] text-[#55657a]">Jatuh tempo 1 Jan 2027</div>
         </div>
       </div>
     </div>
@@ -263,18 +264,18 @@ function TiltedScreenLeft() {
 function TiltedScreenRight() {
   return (
     <div
-      className="absolute top-[30px] -right-[70px] hidden w-[300px] rotate-[32deg] flex-col gap-4 lg:flex"
+      className="absolute top-[30px] -right-[40px] hidden w-[300px] rotate-[12deg] flex-col gap-4 lg:flex"
       aria-hidden
     >
       <div className="lp-glass p-6">
         <div className="text-[13px] font-semibold text-white/80">Kwitansi · kamar 01</div>
         <div className="num mt-1 text-[26px] font-bold">Rp1.350.000</div>
-        <div className="mt-3 inline-block -rotate-6 rounded-lg border-2 border-white px-3 py-1 text-[15px] font-bold tracking-[0.18em]">
+        <div className="mt-3 inline-block rounded-lg border-2 border-white px-3 py-1 text-[15px] font-bold tracking-[0.18em]">
           LUNAS
         </div>
       </div>
       <div className="lp-glass flex items-center gap-4 p-5">
-        <span className="grid size-12 place-items-center rounded-full bg-white/90 text-[#d9600f]">
+        <span className="grid size-12 place-items-center rounded-full bg-white/90 text-[#1769c2]">
           <DoorOpen size={22} />
         </span>
         <span>
@@ -299,10 +300,12 @@ export function LandingPage() {
           <section id="beranda" className="lp-glow scroll-mt-24">
             <Petals />
             <div className="relative mx-auto flex min-h-[720px] max-w-[1180px] flex-col items-center px-6 pt-[104px] pb-20 text-center sm:px-10 lg:min-h-[760px]">
-              <div className="text-[24px] leading-[1.05] font-bold tracking-[0.04em]">SIKOST</div>
-              <CurvedText text="SELAMAT DATANG" />
+              <span className="lp-badge">
+                Aplikasi administrasi kost
+                <span className="hidden sm:inline"> untuk admin, staf, dan penghuni</span>
+              </span>
 
-              <h1 className="lp-display mt-14 max-w-[720px] text-[38px] sm:text-[60px] lg:text-[68px]">
+              <h1 className="lp-display mt-8 max-w-[720px] text-[34px] sm:text-[60px] lg:text-[68px]">
                 Tagihan terbit sendiri. <span className="block">Penghuni tercatat rapi.</span>{" "}
                 <span className="block">Kost tenang tiap bulan.</span>
               </h1>
@@ -330,15 +333,15 @@ export function LandingPage() {
           {/* Pengantar */}
           <section className="py-20 lg:py-28">
             <Container className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
-              <h2 className="lp-display text-[34px] text-[#6a5f55] sm:text-[44px]">
+              <h2 className="lp-display text-[34px] text-[#55657a] sm:text-[44px]">
                 Aplikasi yang dibuat khusus, untuk urusan kost.
               </h2>
               <div>
-                <p className="text-[21px] leading-[1.55] text-[#6a5f55] sm:text-[24px]">
+                <p className="text-[21px] leading-[1.55] text-[#55657a] sm:text-[24px]">
                   Siapa yang sudah bayar, siapa yang telat, kamar mana yang kosong: semuanya terlihat dari
                   satu denah.
                 </p>
-                <p className="mt-5 text-[14px] text-[#a3978b]">Prinsip SiKost</p>
+                <p className="mt-5 text-[14px] text-[#93a1b3]">Prinsip SiKost</p>
               </div>
             </Container>
           </section>
@@ -356,7 +359,7 @@ export function LandingPage() {
                     <Receipt size={28} strokeWidth={1.6} aria-hidden />
                   </span>
                   <h3 className="mt-6 text-[30px] font-semibold tracking-[-0.03em]">Papan kamar</h3>
-                  <p className="mt-4 text-[16px] leading-[1.75] text-[#6a5f55]">
+                  <p className="mt-4 text-[16px] leading-[1.75] text-[#55657a]">
                     Setiap pagi Anda tahu yang perlu ditindak: bukti transfer yang menunggu, kamar yang lewat
                     tenggat, dan tagihan yang jatuh tempo. Dari HP maupun komputer.
                   </p>
@@ -368,7 +371,7 @@ export function LandingPage() {
                   {TILTS.map((t, i) => (
                     <li
                       key={t.title}
-                      className={`lp-tilt w-full max-w-[300px] ${t.rot} ${i > 0 ? "-mt-3" : ""}`}
+                      className={`lp-tilt w-full max-w-[300px] ${t.rot} ${i > 0 ? "mt-3" : ""}`}
                       style={{ zIndex: 3 - i }}
                     >
                       <span className="flex-none text-white/90" aria-hidden>
@@ -383,14 +386,14 @@ export function LandingPage() {
                 </ul>
               </div>
 
-              <ul className="mt-20 grid gap-8 border-t border-[#efe3d3] pt-10 md:grid-cols-3">
+              <ul className="mt-20 grid gap-8 border-t border-[#e3ebf4] pt-10 md:grid-cols-3">
                 {MORE.map((m) => (
                   <li key={m.title}>
                     <span className="lp-ring size-10" aria-hidden>
                       {m.icon}
                     </span>
                     <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.02em]">{m.title}</h3>
-                    <p className="mt-2 text-[15px] leading-[1.7] text-[#6a5f55]">{m.body}</p>
+                    <p className="mt-2 text-[15px] leading-[1.7] text-[#55657a]">{m.body}</p>
                   </li>
                 ))}
               </ul>
@@ -409,20 +412,20 @@ export function LandingPage() {
                   </div>
                   <ul className="mt-3 flex flex-col gap-2">
                     {KOST.map((k) => (
-                      <li key={k.name} className="rounded-2xl bg-white/90 px-4 py-3 text-[#17120d]">
+                      <li key={k.name} className="rounded-2xl bg-white/90 px-4 py-3 text-[#0f1e33]">
                         <div className="flex items-center justify-between gap-3">
                           <span>
                             <span className="block text-[15px] font-semibold">{k.name}</span>
-                            <span className="block text-[12px] text-[#6a5f55]">{k.kind}</span>
+                            <span className="block text-[12px] text-[#55657a]">{k.kind}</span>
                           </span>
                           <span className="num text-[15px] font-bold">
                             {k.paid}
-                            <span className="font-medium text-[#6a5f55]"> dari {k.total}</span>
+                            <span className="font-medium text-[#55657a]"> dari {k.total}</span>
                           </span>
                         </div>
-                        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#f3e6d6]">
+                        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#e2edf8]">
                           <div
-                            className="h-full rounded-full bg-[linear-gradient(90deg,#f28a26,#d9600f)]"
+                            className="h-full rounded-full bg-[linear-gradient(90deg,#3b9ff0,#1769c2)]"
                             style={{ width: `${(k.paid / k.total) * 100}%` }}
                           />
                         </div>
@@ -437,7 +440,7 @@ export function LandingPage() {
               <div className="order-1 lg:order-2">
                 <h2 className="lp-display text-[40px] sm:text-[54px] lg:text-[60px]">
                   Satu akun. <span className="block">Semua kost Anda.</span>{" "}
-                  <span className="block text-[#ffd8a6]">Staf sesuai izin.</span>
+                  <span className="block text-[#cfe7ff]">Staf sesuai izin.</span>
                 </h2>
                 <p className="mt-7 max-w-[520px] text-[18px] leading-[1.65] text-white/90">
                   Admin melihat semua kost sekaligus. Staf hanya melihat kost yang ditugaskan, dengan izin
@@ -458,16 +461,16 @@ export function LandingPage() {
                 {ROLES.map((r) => (
                   <li key={r.name} className="flex flex-col items-center text-center">
                     <div
-                      className={`relative grid size-[180px] place-items-center rounded-full text-white shadow-[0_24px_50px_-26px_rgba(150,70,10,0.6)] lg:size-[240px] ${r.bg}`}
+                      className={`relative grid size-[180px] place-items-center rounded-full text-white shadow-[0_24px_50px_-26px_rgba(20,80,160,0.6)] lg:size-[240px] ${r.bg}`}
                       aria-hidden
                     >
                       {r.icon}
-                      <span className="absolute bottom-3 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#17120d] shadow-[0_8px_20px_-10px_rgba(90,40,0,0.4)]">
+                      <span className="absolute bottom-3 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-[#0f1e33] shadow-[0_8px_20px_-10px_rgba(15,40,80,0.4)]">
                         {r.chip}
                       </span>
                     </div>
                     <h3 className="mt-7 text-[22px] font-semibold tracking-[-0.02em]">{r.name}</h3>
-                    <p className="mt-1.5 max-w-[240px] text-[14.5px] leading-[1.55] text-[#6a5f55]">
+                    <p className="mt-1.5 max-w-[240px] text-[14.5px] leading-[1.55] text-[#55657a]">
                       {r.role}
                     </p>
                   </li>
@@ -481,20 +484,20 @@ export function LandingPage() {
             <Container className="grid gap-12 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-20">
               <div>
                 <h2 className="lp-display text-[36px] sm:text-[48px]">Pertanyaan yang sering muncul.</h2>
-                <p className="mt-5 text-[16px] leading-[1.65] text-[#6a5f55]">
+                <p className="mt-5 text-[16px] leading-[1.65] text-[#55657a]">
                   Dari pemilik kost sebelum mulai memakai SiKost.
                 </p>
               </div>
               <div className="flex flex-col gap-3">
                 {FAQ.map((f) => (
-                  <details key={f.q} className="group rounded-[22px] bg-[#f8ece0] px-5 sm:px-6">
+                  <details key={f.q} className="group rounded-[22px] bg-[#eef4fa] px-5 sm:px-6">
                     <summary className="flex cursor-pointer list-none items-center gap-4 py-5 text-[16.5px] font-semibold [&::-webkit-details-marker]:hidden">
                       <span className="flex-1">{f.q}</span>
                       <span className="lp-ring size-9 flex-none transition-transform group-open:rotate-45">
                         <Plus size={17} aria-hidden />
                       </span>
                     </summary>
-                    <p className="pb-6 text-[15px] leading-[1.7] text-[#6a5f55]">{f.a}</p>
+                    <p className="pb-6 text-[15px] leading-[1.7] text-[#55657a]">{f.a}</p>
                   </details>
                 ))}
               </div>
@@ -508,10 +511,8 @@ export function LandingPage() {
             <TiltedScreenRight />
             <div className="relative mx-auto flex max-w-[640px] flex-col items-center px-6 pt-24 pb-16 text-center">
               <LineMark size={48} />
-              <div className="mt-4 text-[24px] leading-[1.05] font-bold tracking-[0.04em]">SIKOST</div>
-              <CurvedText text="SELAMAT DATANG" />
-              <h2 className="lp-display mt-10 text-[44px] sm:text-[60px]">
-                Siap merapikan <span className="block text-[#ffd8a6]">kost Anda?</span>
+              <h2 className="lp-display mt-8 text-[44px] sm:text-[60px]">
+                Siap merapikan <span className="block text-[#cfe7ff]">kost Anda?</span>
               </h2>
               <div className="mt-10 flex flex-wrap justify-center gap-3">
                 <Link to="/login" className="lp-pill lp-pill-light">
