@@ -13,7 +13,7 @@ describe("LandingPage", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Tagihan terbit sendiri. Penghuni tercatat rapi. Kost tenang tiap bulan.",
+        name: "Administrasi kost, rapi dari satu denah.",
       }),
     ).toBeInTheDocument();
     const masuk = screen.getAllByRole("link", { name: /Masuk/ });

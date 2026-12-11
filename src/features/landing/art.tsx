@@ -1,4 +1,4 @@
-/** Hiasan halaman depan: tanda SiKost bergaris dan garis kelopak tipis untuk latar. */
+/** Hiasan halaman depan: tanda SiKost versi garis. */
 
 /** Tanda SiKost versi garis (denah 2x2 kamar), mengikuti warna teks. */
 export function LineMark({ size = 40 }: { size?: number }) {
@@ -18,39 +18,6 @@ export function LineMark({ size = 40 }: { size?: number }) {
       <rect x="21" y="9.5" width="9.5" height="9.5" rx="2.5" />
       <rect x="9.5" y="21" width="9.5" height="9.5" rx="2.5" />
       <rect x="21" y="21" width="9.5" height="9.5" rx="2.5" />
-    </svg>
-  );
-}
-
-const PETAL = "M0 0 C -150 -210 -130 -540 0 -700 C 130 -540 150 -210 0 0 Z";
-const ANGLES = [-72, -48, -24, 0, 24, 48, 72];
-
-/** Kelopak garis tipis yang mekar dari tengah bawah, untuk latar bagian. */
-export function Petals({ tone = "light" }: { tone?: "light" | "warm" }) {
-  const stroke = tone === "light" ? "rgb(255 255 255 / 0.22)" : "rgb(150 100 40 / 0.13)";
-  return (
-    <svg
-      className="lp-petals"
-      viewBox="0 0 1000 640"
-      preserveAspectRatio="xMidYMid slice"
-      fill="none"
-      stroke={stroke}
-      strokeWidth="1"
-      aria-hidden
-    >
-      <g transform="translate(500 760)">
-        {ANGLES.map((a) => (
-          <path key={a} d={PETAL} transform={`rotate(${a})`} vectorEffect="non-scaling-stroke" />
-        ))}
-        {ANGLES.map((a) => (
-          <path
-            key={`s${a}`}
-            d={PETAL}
-            transform={`rotate(${a + 12}) scale(0.62)`}
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-      </g>
     </svg>
   );
 }

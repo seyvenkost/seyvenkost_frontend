@@ -5,7 +5,6 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
-  DoorOpen,
   FileText,
   IdCard,
   Plus,
@@ -17,70 +16,16 @@ import {
   Zap,
 } from "lucide-react";
 import { LandingNav, SECTIONS } from "./LandingNav";
-import { LineMark, Petals } from "./art";
+import { LineMark } from "./art";
 
 /**
  * Halaman depan untuk pengunjung yang belum masuk (path "/").
  * Gaya biru langit: seluruh halaman berada di satu lembar putih kebiruan bersudut bulat; beranda, multi-kost,
- * dan ajakan memakai latar biru bergradasi dengan garis tipis samar. Semua visual contoh statis, bukan data asli.
+ * dan ajakan memakai latar biru bergradasi yang tenang, tanpa hiasan. Semua visual contoh statis, bukan data asli.
  */
 
 function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`mx-auto w-full max-w-[1180px] px-6 sm:px-10 ${className}`}>{children}</div>;
-}
-
-/* ---------- Beranda ---------- */
-
-function HeroNotice() {
-  return (
-    <div className="lp-glass w-[270px] -rotate-2 p-4" aria-hidden>
-      <div className="flex items-center gap-2 text-[12px] font-semibold text-white/80">
-        <Receipt size={14} /> Bukti transfer masuk
-      </div>
-      <p className="mt-2 text-[16px] font-semibold">Sari · kamar 05</p>
-      <p className="num text-[13px] text-white/75">Rp1.200.000 · BCA · 09.12</p>
-      <div className="mt-3 grid h-9 place-items-center rounded-full bg-white text-[13px] font-bold text-[#1769c2]">
-        Setujui pembayaran
-      </div>
-    </div>
-  );
-}
-
-const MINI_ROOMS: { no: string; s: "paid" | "late" | "due" | "empty" }[] = [
-  { no: "04", s: "paid" },
-  { no: "05", s: "due" },
-  { no: "06", s: "empty" },
-  { no: "01", s: "paid" },
-  { no: "02", s: "late" },
-  { no: "03", s: "paid" },
-];
-const MINI_TONE = {
-  paid: "bg-white/85 text-[#0b6a43]",
-  due: "bg-[#ffe7b8] text-[#7a5200]",
-  late: "bg-[#ffd2c9] text-[#c0352a]",
-  empty: "bg-white/15 text-white/80 ring-1 ring-white/40",
-};
-
-function HeroBoard() {
-  return (
-    <div className="lp-glass w-[260px] rotate-2 p-4" aria-hidden>
-      <div className="flex items-center justify-between text-[12px] font-semibold text-white/80">
-        <span>Kost Melati</span>
-        <span>Desember</span>
-      </div>
-      <p className="mt-2 text-[16px] font-semibold">3 dari 5 sudah lunas</p>
-      <div className="mt-3 grid grid-cols-3 gap-1.5">
-        {MINI_ROOMS.map((r) => (
-          <div
-            key={r.no}
-            className={`num grid h-12 place-items-center rounded-xl text-[13px] font-bold ${MINI_TONE[r.s]}`}
-          >
-            {r.no}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 /* ---------- Fitur ---------- */
@@ -239,54 +184,6 @@ const FAQ = [
   },
 ];
 
-/* ---------- Ajakan ---------- */
-
-function TiltedScreenLeft() {
-  return (
-    <div
-      className="absolute top-[40px] -left-[40px] hidden w-[300px] -rotate-[12deg] flex-col gap-4 lg:flex"
-      aria-hidden
-    >
-      <div className="lp-glass p-6">
-        <div className="flex items-center gap-2 text-[15px] font-bold">
-          <LineMark size={22} /> SiKost
-        </div>
-        <div className="mt-5 rounded-2xl bg-white/90 p-4 text-[#0f1e33]">
-          <div className="text-[12px] font-semibold text-[#55657a]">Tagihan Januari</div>
-          <div className="num text-[22px] font-bold">Rp1.450.000</div>
-          <div className="text-[12px] text-[#55657a]">Jatuh tempo 1 Jan 2027</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TiltedScreenRight() {
-  return (
-    <div
-      className="absolute top-[30px] -right-[40px] hidden w-[300px] rotate-[12deg] flex-col gap-4 lg:flex"
-      aria-hidden
-    >
-      <div className="lp-glass p-6">
-        <div className="text-[13px] font-semibold text-white/80">Kwitansi · kamar 01</div>
-        <div className="num mt-1 text-[26px] font-bold">Rp1.350.000</div>
-        <div className="mt-3 inline-block rounded-lg border-2 border-white px-3 py-1 text-[15px] font-bold tracking-[0.18em]">
-          LUNAS
-        </div>
-      </div>
-      <div className="lp-glass flex items-center gap-4 p-5">
-        <span className="grid size-12 place-items-center rounded-full bg-white/90 text-[#1769c2]">
-          <DoorOpen size={22} />
-        </span>
-        <span>
-          <span className="block text-[15px] font-semibold">Buka pintu</span>
-          <span className="block text-[12px] text-white/75">Kamar 04 · tercatat 21.14</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
 /* ---------- halaman ---------- */
 
 export function LandingPage() {
@@ -297,20 +194,14 @@ export function LandingPage() {
       <div className="lp-sheet">
         <main>
           {/* Beranda */}
-          <section id="beranda" className="lp-glow scroll-mt-24">
-            <Petals />
-            <div className="relative mx-auto flex min-h-[720px] max-w-[1180px] flex-col items-center px-6 pt-[104px] pb-20 text-center sm:px-10 lg:min-h-[760px]">
-              <span className="lp-badge">
-                Aplikasi administrasi kost
-                <span className="hidden sm:inline"> untuk admin, staf, dan penghuni</span>
-              </span>
-
-              <h1 className="lp-display mt-8 max-w-[720px] text-[34px] sm:text-[60px] lg:text-[68px]">
-                Tagihan terbit sendiri. <span className="block">Penghuni tercatat rapi.</span>{" "}
-                <span className="block">Kost tenang tiap bulan.</span>
+          <section id="beranda" className="lp-hero scroll-mt-24">
+            <div className="mx-auto flex max-w-[1180px] flex-col items-center px-6 pt-[150px] pb-[120px] text-center sm:px-10 lg:pt-[190px] lg:pb-[150px]">
+              <h1 className="lp-display max-w-[820px] text-[38px] sm:text-[56px] lg:text-[64px]">
+                Administrasi kost, <span className="sm:block">rapi dari satu denah.</span>
               </h1>
-              <p className="mt-6 max-w-[520px] text-[17px] leading-[1.6] text-white/85">
-                Administrasi kost dari satu denah, untuk kost yang sudah digital maupun yang belum.
+              <p className="mt-6 max-w-[560px] text-[17px] leading-[1.65] text-white/85 sm:text-[18px]">
+                Tagihan, pembayaran, dan data penghuni dalam satu tempat. Untuk kost yang sudah digital maupun
+                yang belum.
               </p>
               <div className="mt-10 flex flex-wrap justify-center gap-3">
                 <Link to="/login" className="lp-pill lp-pill-light">
@@ -320,13 +211,6 @@ export function LandingPage() {
                   Lihat fitur
                 </a>
               </div>
-            </div>
-            {/* Kartu melayang di tepi kiri dan kanan, hanya di layar lebar agar tidak menutupi judul */}
-            <div className="absolute top-[440px] left-[3%] hidden min-[1360px]:block">
-              <HeroNotice />
-            </div>
-            <div className="absolute top-[400px] right-[3%] hidden min-[1360px]:block">
-              <HeroBoard />
             </div>
           </section>
 
@@ -401,8 +285,7 @@ export function LandingPage() {
           </section>
 
           {/* Multi-kost */}
-          <section id="multi-kost" className="lp-glow scroll-mt-24">
-            <Petals />
+          <section id="multi-kost" className="lp-hero scroll-mt-24">
             <Container className="grid items-center gap-14 py-20 lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-20 lg:py-28">
               <div className="order-2 lg:order-1">
                 <div className="lp-glass p-5" aria-hidden>
@@ -451,8 +334,7 @@ export function LandingPage() {
           </section>
 
           {/* Untuk siapa */}
-          <section id="peran" className="relative isolate scroll-mt-24 overflow-hidden py-20 lg:py-28">
-            <Petals tone="warm" />
+          <section id="peran" className="scroll-mt-24 py-20 lg:py-28">
             <Container>
               <h2 className="lp-display mx-auto max-w-[760px] text-center text-[36px] sm:text-[50px] lg:text-[56px]">
                 Dipakai bersama oleh pemilik, staf, dan penghuni.
@@ -505,10 +387,7 @@ export function LandingPage() {
           </section>
 
           {/* Ajakan + kaki halaman */}
-          <section className="lp-glow overflow-hidden">
-            <Petals />
-            <TiltedScreenLeft />
-            <TiltedScreenRight />
+          <section className="lp-hero">
             <div className="relative mx-auto flex max-w-[640px] flex-col items-center px-6 pt-24 pb-16 text-center">
               <LineMark size={48} />
               <h2 className="lp-display mt-8 text-[44px] sm:text-[60px]">
