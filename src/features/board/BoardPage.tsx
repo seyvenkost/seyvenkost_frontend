@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useSearchParams, Link } from "react-router";
-import { AlertTriangle, ChevronRight, FilePlus2, FileSignature } from "lucide-react";
+import { AlertTriangle, BellRing, ChevronRight, FilePlus2, FileSignature, LayoutGrid, Wallet } from "lucide-react";
 import type { ActionItem } from "@/api/types";
 import { ButtonLink, ErrorState, LoadingBlock, SectionTitle } from "@/components/ui";
 import { formatRupiah } from "@/lib/money";
@@ -60,9 +60,14 @@ export function BoardPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-[640px]">
-          <p className="text-sm font-semibold text-ink-2">{s ? monthName(s.month) : " "}</p>
+          <div className="flex items-center gap-3 [&>h2]:mb-0">
+            <span className="icon-tile">
+              <LayoutGrid size={19} strokeWidth={1.9} aria-hidden />
+            </span>
+            <p className="text-sm font-semibold text-ink-2">{s ? `Papan · ${monthName(s.month)}` : "Papan"}</p>
+          </div>
           {s ? (
-            <h1 className="font-display mt-1 text-[28px] leading-[1.18]">
+            <h1 className="font-display mt-3 text-[28px] leading-[1.18]">
               {s.paid_count} dari {s.occupied} penghuni sudah lunas bulan ini.{" "}
               {s.outstanding > 0 ? (
                 <span className="font-semibold text-ink-2">
@@ -92,7 +97,7 @@ export function BoardPage() {
       </header>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="flex min-w-0 flex-col gap-4">
+        <section className="card-sky flex min-w-0 flex-col gap-4 p-4 sm:p-5" aria-label="Denah kamar">
           {board.isPending ? (
             <LoadingBlock lines={6} label="Memuat denah" />
           ) : (
@@ -103,8 +108,9 @@ export function BoardPage() {
               onSelect={(c) => select(c)}
             />
           )}
+          <hr className="rule-dashed" />
           <FloorLegend />
-        </div>
+        </section>
 
         <div ref={panelRef} className="flex scroll-mt-4 flex-col gap-4 xl:sticky xl:top-6">
           {selectedItem && today ? (
@@ -117,9 +123,15 @@ export function BoardPage() {
             />
           ) : (
             <>
-              <section className="card p-5" aria-labelledby="perlu-tindakan">
-                <div id="perlu-tindakan">
+              <section className="card-sky p-5" aria-labelledby="perlu-tindakan">
+                <div id="perlu-tindakan" className="flex items-center gap-3 [&>h2]:mb-0">
+                  <span className="icon-tile">
+                    <BellRing size={18} strokeWidth={1.9} aria-hidden />
+                  </span>
                   <SectionTitle>Perlu tindakan</SectionTitle>
+                  {actions.data?.length ? (
+                    <span className="num ml-auto text-[13px] font-semibold text-late-ink">{actions.data.length}</span>
+                  ) : null}
                 </div>
                 {actions.isPending ? (
                   <LoadingBlock lines={3} />
@@ -143,25 +155,30 @@ export function BoardPage() {
                 )}
               </section>
               {s ? (
-                <section className="card p-5">
-                  <SectionTitle>{monthName(s.month).split(" ")[0]} sejauh ini</SectionTitle>
-                  <dl className="mt-3 grid grid-cols-2 gap-4">
-                    <div>
-                      <dt className="text-[13px] text-ink-2">Pemasukan</dt>
+                <section className="card-sky p-5">
+                  <div className="flex items-center gap-3 [&>h2]:mb-0">
+                    <span className="icon-tile">
+                      <Wallet size={18} strokeWidth={1.9} aria-hidden />
+                    </span>
+                    <SectionTitle>{monthName(s.month).split(" ")[0]} sejauh ini</SectionTitle>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-2.5">
+                    <div className="stat-field">
+                      <dt className="text-[12.5px] text-ink-2">Pemasukan</dt>
                       <dd className="num font-display text-lg">{formatRupiah(s.income)}</dd>
                     </div>
-                    <div>
-                      <dt className="text-[13px] text-ink-2">Pengeluaran</dt>
+                    <div className="stat-field">
+                      <dt className="text-[12.5px] text-ink-2">Pengeluaran</dt>
                       <dd className="num font-display text-lg">{formatRupiah(s.expense)}</dd>
                     </div>
-                    <div>
-                      <dt className="text-[13px] text-ink-2">Kamar terisi</dt>
+                    <div className="stat-field">
+                      <dt className="text-[12.5px] text-ink-2">Kamar terisi</dt>
                       <dd className="num font-display text-lg">
                         {s.occupied}/{s.total_rooms}
                       </dd>
                     </div>
-                    <div>
-                      <dt className="text-[13px] text-ink-2">Bukti menunggu</dt>
+                    <div className="stat-field">
+                      <dt className="text-[12.5px] text-ink-2">Bukti menunggu</dt>
                       <dd className="num font-display text-lg">{s.pending_payments}</dd>
                     </div>
                   </dl>

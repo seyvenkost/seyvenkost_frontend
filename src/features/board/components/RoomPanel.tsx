@@ -23,7 +23,7 @@ interface RoomPanelProps {
 export function RoomPanel({ item, today, property, onClose }: RoomPanelProps) {
   const tone = roomTone(item);
   return (
-    <aside className="card flex flex-col gap-4 p-5" aria-label={`Kamar ${item.code}`}>
+    <aside className="card-sky flex flex-col gap-4 p-5" aria-label={`Kamar ${item.code}`}>
       <header className="flex items-start gap-3">
         <span className="plate">{item.code}</span>
         <div className="min-w-0 flex-1">
