@@ -1,5 +1,5 @@
-import { useId, useRef, useState, type FormEvent } from "react";
-import { Eye, EyeOff, ImagePlus, Trash2 } from "lucide-react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Eye, EyeOff, IdCard, ImagePlus, RotateCw, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import type { Gender, IdentityCard, OccupantInput, OccupantRelation } from "@/api/types";
 import { ApiError, errorMessage } from "@/api/errors";
 import { Button, Dialog, DialogActions, Field, Input, Select, Textarea, useToast } from "@/components/ui";
@@ -98,6 +98,7 @@ export function KtpFields({
         )}
       </Field>
       <PhotoInput
+        ktp={value}
         value={value.photo_url}
         onChange={(url) => set("photo_url", url)}
         help={photoHelp}
@@ -108,11 +109,13 @@ export function KtpFields({
 }
 
 function PhotoInput({
+  ktp,
   value,
   onChange,
   help,
   error,
 }: {
+  ktp: IdentityCard;
   value: string | null;
   onChange: (url: string | null) => void;
   help: string;
@@ -121,6 +124,7 @@ function PhotoInput({
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string>();
+  const [preview, setPreview] = useState(false);
 
   function pick(file: File | undefined) {
     if (!file) return;
@@ -152,8 +156,24 @@ function PhotoInput({
       />
       {value ? (
         <div className="flex items-center gap-3 rounded-2xl border border-rule bg-paper p-2.5">
-          <img src={value} alt="Foto KTP" className="h-16 w-[102px] flex-none rounded-lg object-cover" />
-          <span className="flex-1 text-[13px] text-ink-2">Foto tersimpan.</span>
+          <button
+            type="button"
+            onClick={() => setPreview(true)}
+            className="flex-none cursor-zoom-in overflow-hidden rounded-lg border-0 bg-transparent p-0"
+            aria-label="Pratinjau foto KTP"
+          >
+            <img src={value} alt="" className="h-16 w-[102px] object-cover" />
+          </button>
+          <span className="flex-1 text-[13px] text-ink-2">
+            Foto terpasang.{" "}
+            <button
+              type="button"
+              onClick={() => setPreview(true)}
+              className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-carbon hover:underline"
+            >
+              Lihat pratinjau
+            </button>
+          </span>
           <Button size="sm" onClick={() => input.current?.click()}>
             Ganti
           </Button>
@@ -182,7 +202,162 @@ function PhotoInput({
       ) : (
         <p className="field-help">{help}</p>
       )}
+      <KtpPreviewDialog
+        open={preview}
+        onOpenChange={setPreview}
+        ktp={ktp}
+        title="Pratinjau KTP"
+        note="Cocokkan NIK dan nama di foto dengan yang Anda ketik sebelum menyimpan."
+      />
     </div>
+  );
+}
+
+/**
+ * Pratinjau KTP: foto besar (bisa diputar dan diperbesar) di samping data yang diketik,
+ * supaya mudah dicocokkan. NIK tetap disamarkan sampai ditekan.
+ */
+export function KtpPreviewDialog({
+  open,
+  onOpenChange,
+  ktp,
+  title,
+  subtitle,
+  note = "Cocokkan NIK dan nama di foto dengan data yang tersimpan.",
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  ktp: IdentityCard;
+  title: string;
+  subtitle?: string;
+  note?: string;
+}) {
+  const [turn, setTurn] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const sideways = turn % 2 === 1;
+  const close = (o: boolean) => {
+    if (!o) {
+      setTurn(0);
+      setZoom(false);
+      setReveal(false);
+    }
+    onOpenChange(o);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={close} title={title} description={subtitle} width={900}>
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_250px]">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div
+            className={`grid h-[min(56vh,440px)] rounded-2xl bg-[#1b2333] ${zoom ? "overflow-auto" : "place-items-center overflow-hidden"}`}
+          >
+            {ktp.photo_url ? (
+              <img
+                src={ktp.photo_url}
+                alt={`Foto KTP ${ktp.full_name}`}
+                className={zoom ? "max-w-none" : "max-h-full max-w-full object-contain"}
+                style={{
+                  transform: `rotate(${turn * 90}deg)${sideways && !zoom ? " scale(0.72)" : ""}`,
+                  transition: "transform 160ms ease-out",
+                  width: zoom ? "180%" : undefined,
+                }}
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-2 text-center text-white/60">
+                <IdCard size={36} strokeWidth={1.5} aria-hidden />
+                <span className="text-sm">Foto KTP belum diunggah.</span>
+              </div>
+            )}
+          </div>
+          {ktp.photo_url ? (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" icon={<RotateCw size={15} />} onClick={() => setTurn((t) => (t + 1) % 4)}>
+                Putar
+              </Button>
+              <Button
+                size="sm"
+                icon={zoom ? <ZoomOut size={15} /> : <ZoomIn size={15} />}
+                onClick={() => setZoom((z) => !z)}
+              >
+                {zoom ? "Muat layar" : "Perbesar"}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        <div className="flex flex-col gap-3">
+          <dl className="flex flex-col gap-2.5 text-sm">
+            <PreviewRow label="NIK">
+              <span className="flex items-center gap-1.5">
+                <span className="num tracking-[0.03em]">
+                  {ktp.nik ? (reveal ? formatNik(ktp.nik) : maskNik(ktp.nik)) : "–"}
+                </span>
+                {ktp.nik ? (
+                  <button
+                    type="button"
+                    className="grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-ink-3 hover:bg-wall hover:text-ink"
+                    aria-label={reveal ? "Sembunyikan NIK" : "Tampilkan NIK"}
+                    onClick={() => setReveal((v) => !v)}
+                  >
+                    {reveal ? <EyeOff size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
+                  </button>
+                ) : null}
+              </span>
+            </PreviewRow>
+            <PreviewRow label="Nama">{ktp.full_name || "–"}</PreviewRow>
+            <PreviewRow label="Tempat, tanggal lahir">
+              {[ktp.birth_place, ktp.birth_date ? formatDate(ktp.birth_date) : ""]
+                .filter(Boolean)
+                .join(", ") || "–"}
+            </PreviewRow>
+            <PreviewRow label="Jenis kelamin">{ktp.gender ? GENDER_LABEL[ktp.gender] : "–"}</PreviewRow>
+            <PreviewRow label="Alamat">{ktp.address || "–"}</PreviewRow>
+          </dl>
+          <p className="rounded-xl bg-surface-2 px-3 py-2.5 text-[12.5px] leading-5 text-ink-2">{note}</p>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+function PreviewRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-[12px] text-ink-3">{label}</dt>
+      <dd className="font-medium text-ink">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * Tombol kecil berisi gambar KTP (atau ikon bila belum ada foto) yang membuka pratinjau.
+ * Dipakai di daftar penghuni dan daftar orang sekamar.
+ */
+export function KtpThumb({ ktp, name, subtitle }: { ktp: IdentityCard; name: string; subtitle?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="grid h-[30px] w-[46px] flex-none cursor-zoom-in place-items-center overflow-hidden rounded-md border-0 bg-[#dfe3ea] p-0 text-ink-3 shadow-[var(--shadow-tile)] hover:text-ink"
+        aria-label={`Pratinjau KTP ${name}`}
+        title="Lihat KTP"
+      >
+        {ktp.photo_url ? (
+          <img src={ktp.photo_url} alt="" className="size-full object-cover" />
+        ) : (
+          <IdCard size={16} aria-hidden />
+        )}
+      </button>
+      <KtpPreviewDialog
+        open={open}
+        onOpenChange={setOpen}
+        ktp={ktp}
+        title={`KTP ${name}`}
+        subtitle={subtitle}
+      />
+    </>
   );
 }
 
@@ -218,22 +393,27 @@ export function IdentityView({ ktp }: { ktp: IdentityCard }) {
         <dd>{ktp.address || "–"}</dd>
       </dl>
       {ktp.photo_url ? (
-        <button
-          type="button"
-          onClick={() => setPhoto(true)}
-          className="mt-3 block cursor-zoom-in overflow-hidden rounded-xl border-0 bg-transparent p-0"
-          aria-label="Perbesar foto KTP"
-        >
-          <img src={ktp.photo_url} alt="" className="h-[86px] w-[136px] object-cover" />
-        </button>
+        <div className="mt-3 flex items-end gap-3">
+          <button
+            type="button"
+            onClick={() => setPhoto(true)}
+            className="block cursor-zoom-in overflow-hidden rounded-xl border-0 bg-transparent p-0 shadow-[var(--shadow-tile)]"
+            aria-label="Pratinjau foto KTP"
+          >
+            <img src={ktp.photo_url} alt="" className="h-[86px] w-[136px] object-cover" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPhoto(true)}
+            className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-carbon hover:underline"
+          >
+            Lihat KTP
+          </button>
+        </div>
       ) : (
         <p className="mt-3 text-[13px] text-due-ink">Foto KTP belum diunggah.</p>
       )}
-      {ktp.photo_url ? (
-        <Dialog open={photo} onOpenChange={setPhoto} title={`KTP ${ktp.full_name}`} width={640}>
-          <img src={ktp.photo_url} alt={`Foto KTP ${ktp.full_name}`} className="w-full rounded-xl" />
-        </Dialog>
-      ) : null}
+      <KtpPreviewDialog open={photo} onOpenChange={setPhoto} ktp={ktp} title={`KTP ${ktp.full_name}`} />
     </>
   );
 }

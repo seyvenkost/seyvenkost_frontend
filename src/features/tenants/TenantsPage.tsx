@@ -8,6 +8,7 @@ import { Badge, ButtonLink, EmptyState, ErrorState, Input, LoadingBlock, PageHea
 import { formatRupiah } from "@/lib/money";
 import { formatShort } from "@/lib/date";
 import { ktpComplete } from "@/lib/ktp";
+import { KtpThumb } from "./identity";
 
 export function TenantsPage() {
   const [q, setQ] = useState("");
@@ -80,14 +81,17 @@ export function TenantsPage() {
                       : "–"}
                   </td>
                   <td>
-                    {ktpComplete(t.ktp) &&
-                    (t.active_lease?.occupants ?? []).every((o) => o.ktp.nik.length === 16) ? (
-                      <Badge tone="paid">Lengkap</Badge>
-                    ) : t.ktp ? (
-                      <Badge tone="due">Belum lengkap</Badge>
-                    ) : (
-                      <Badge tone="late">Belum ada</Badge>
-                    )}
+                    <span className="flex items-center gap-2.5">
+                      {t.ktp ? <KtpThumb ktp={t.ktp} name={t.name} /> : null}
+                      {ktpComplete(t.ktp) &&
+                      (t.active_lease?.occupants ?? []).every((o) => o.ktp.nik.length === 16) ? (
+                        <Badge tone="paid">Lengkap</Badge>
+                      ) : t.ktp ? (
+                        <Badge tone="due">Belum lengkap</Badge>
+                      ) : (
+                        <Badge tone="late">Belum ada</Badge>
+                      )}
+                    </span>
                   </td>
                   <td>{t.active_lease ? formatShort(t.active_lease.start_date) : "–"}</td>
                   <td className="num text-right">

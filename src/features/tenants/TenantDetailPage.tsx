@@ -26,7 +26,7 @@ import { formatRupiah } from "@/lib/money";
 import { formatDate, formatPeriod } from "@/lib/date";
 import { invoiceBadge, outstanding, TICKET_STATUS_LABEL } from "@/lib/status";
 import { emptyKtp, ktpComplete, maskNik, RELATION_LABEL } from "@/lib/ktp";
-import { emptyOccupant, IdentityView, KtpDialog, OccupantDialog } from "./identity";
+import { emptyOccupant, IdentityView, KtpDialog, KtpThumb, OccupantDialog } from "./identity";
 
 export function TenantDetailPage() {
   const { id = "" } = useParams();
@@ -251,6 +251,7 @@ function RoommatesCard({ lease, tenant }: { lease: Lease; tenant: Tenant }) {
       </div>
       <ul className="mt-3 flex flex-col gap-2">
         <li className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2.5">
+          {tenant.ktp ? <KtpThumb ktp={tenant.ktp} name={tenant.name} subtitle="Penanggung jawab" /> : null}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{tenant.name}</span>
             <span className="block text-[12.5px] text-ink-2">
@@ -260,7 +261,8 @@ function RoommatesCard({ lease, tenant }: { lease: Lease; tenant: Tenant }) {
         </li>
         {lease.occupants.map((o) => (
           <li key={o.id} className="flex items-center gap-2 rounded-2xl bg-surface-2 py-2.5 pr-1.5 pl-3">
-            <span className="min-w-0 flex-1">
+            <KtpThumb ktp={o.ktp} name={o.name} subtitle={RELATION_LABEL[o.relation]} />
+            <span className="ml-1 min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{o.name}</span>
               <span className="block truncate text-[12.5px] text-ink-2">
                 {RELATION_LABEL[o.relation]} · {maskNik(o.ktp.nik)}
