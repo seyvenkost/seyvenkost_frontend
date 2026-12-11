@@ -18,17 +18,27 @@ function useShellData() {
   return { user, summary: summary.data, settings: settings.data, allowed, countOf };
 }
 
-/** Logo SiKost (bulatan gradasi) + nama kost yang sedang dikelola. */
+/** Tanda SiKost: denah 2x2 kamar, satu kamar berwarna. */
+function Mark() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden className="flex-none">
+      <rect x="1" y="1" width="24" height="24" rx="6" fill="var(--color-ink)" />
+      <rect x="5" y="5" width="7.5" height="7.5" rx="1.5" fill="var(--color-carbon)" />
+      <rect x="13.5" y="5" width="7.5" height="7.5" rx="1.5" fill="#fff" fillOpacity="0.9" />
+      <rect x="5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="#fff" fillOpacity="0.9" />
+      <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="#fff" fillOpacity="0.9" />
+    </svg>
+  );
+}
+
+/** Tanda SiKost + nama kost yang sedang dikelola. */
 function PropertyHeader() {
   const { settings } = useShellData();
   return (
     <Link to="/" className="flex items-center gap-2.5 rounded-lg px-2 py-1 no-underline">
-      <span
-        className="size-7 flex-none rounded-full bg-[radial-gradient(circle_at_35%_35%,#a5a6ff_0%,#5b5bf0_55%,#3d3dc4_100%)] shadow-[0_0_0_4px_#efeffe]"
-        aria-hidden
-      />
+      <Mark />
       <span className="min-w-0">
-        <span className="block text-[19px] leading-tight font-bold tracking-[-0.02em] text-ink">SiKost</span>
+        <span className="block text-[18px] leading-tight font-bold tracking-[-0.03em] text-ink">SiKost</span>
         <span className="block truncate text-[12px] leading-tight text-ink-2">{settings?.name ?? " "}</span>
       </span>
     </Link>
@@ -62,7 +72,7 @@ function AccountRow() {
   if (!user) return null;
   return (
     <div className="flex items-center gap-2.5 rounded-lg px-2 py-2">
-      <span className="grid size-9 flex-none place-items-center rounded-full bg-[linear-gradient(135deg,#ffb36b,#f7639a)] text-[14px] font-bold text-white">
+      <span className="grid size-9 flex-none place-items-center rounded-full bg-ink text-[14px] font-bold text-white">
         {user.name.trim()[0]?.toUpperCase()}
       </span>
       <span className="min-w-0 flex-1">
@@ -143,10 +153,10 @@ export function TopBar() {
           {total ? <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-late ring-2 ring-paper" /> : null}
         </RD.Trigger>
         <RD.Portal>
-          <RD.Overlay className="fixed inset-0 z-40 bg-[rgba(28,29,42,0.28)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
+          <RD.Overlay className="fixed inset-0 z-40 bg-[rgba(21,33,59,0.28)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
           <RD.Content
             aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[85vw] flex-col gap-6 overflow-y-auto bg-paper px-3 pt-5 pb-4 shadow-[0_24px_60px_-20px_rgba(28,29,42,0.4)] data-[state=open]:animate-[drawer-in_200ms_ease-out]"
+            className="fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[85vw] flex-col gap-6 overflow-y-auto bg-paper px-3 pt-5 pb-4 shadow-[0_24px_60px_-20px_rgba(21,33,59,0.4)] data-[state=open]:animate-[drawer-in_200ms_ease-out]"
           >
             <RD.Title className="sr-only">Menu</RD.Title>
             <RD.Close

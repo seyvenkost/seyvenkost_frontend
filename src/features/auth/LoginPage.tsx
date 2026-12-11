@@ -24,7 +24,7 @@ function IconInput({
         <input
           id={id}
           placeholder={label}
-          className="input !pl-10"
+          className="input !border-transparent !bg-[#eef1f6] !pl-10 focus:!border-carbon focus:!bg-white"
           style={trailing ? { paddingRight: 44 } : undefined}
           {...rest}
         />
@@ -79,9 +79,9 @@ export function LoginPage() {
         <form
           onSubmit={submit}
           noValidate
-          className="w-full max-w-[400px] rounded-[28px] border border-white/80 bg-[linear-gradient(180deg,#d6f1fd_0%,rgba(255,255,255,0.97)_34%,#fff_100%)] px-6 pt-8 pb-7 shadow-[0_24px_60px_rgba(28,29,42,0.12),0_0_0_1px_rgba(28,29,42,0.06),inset_0_1px_0_#fff] backdrop-blur-md sm:px-8"
+          className="w-full max-w-[400px] rounded-[28px] border border-white/80 bg-[linear-gradient(180deg,#d6f1fd_0%,rgba(255,255,255,0.97)_34%,#fff_100%)] px-6 pt-8 pb-7 shadow-[0_24px_60px_rgba(21,33,59,0.12),0_0_0_1px_rgba(21,33,59,0.06),inset_0_1px_0_#fff] backdrop-blur-md sm:px-8"
         >
-          <div className="mx-auto grid size-[52px] place-items-center rounded-2xl bg-white text-ink shadow-[0_6px_16px_rgba(28,29,42,0.10),0_0_0_1px_rgba(28,29,42,0.04)]">
+          <div className="mx-auto grid size-[52px] place-items-center rounded-2xl bg-white text-ink shadow-[0_6px_16px_rgba(21,33,59,0.10),0_0_0_1px_rgba(21,33,59,0.04)]">
             <LogIn size={22} strokeWidth={1.9} aria-hidden />
           </div>
           <h1 className="font-display mt-5 text-center text-[24px] leading-8">Masuk ke SiKost</h1>
@@ -141,7 +141,7 @@ export function LoginPage() {
             type="submit"
             disabled={busy}
             aria-busy={busy || undefined}
-            className="mt-5 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-[#02043f] bg-[image:var(--gradient-ink)] text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_6px_14px_rgba(28,29,42,0.25)] transition-[filter,transform] hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-5 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-[#02043f] bg-[image:var(--gradient-ink)] text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_6px_14px_rgba(21,33,59,0.25)] transition-[filter,transform] hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? <LoaderCircle size={17} className="animate-spin" aria-hidden /> : null}
             Masuk

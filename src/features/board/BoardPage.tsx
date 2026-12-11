@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { ActionItem, BoardItem } from "@/api/types";
+import { USE_MOCK } from "@/api/client";
 import { ButtonLink, ErrorState, LoadingBlock } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { formatRupiah } from "@/lib/money";
@@ -37,72 +38,44 @@ function actionLink(a: ActionItem): string {
   }
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase();
-}
-
-const AVATAR_COLORS = ["#8b7cf6", "#f59e3c", "#f0629a", "#4fa3f7", "#2bb38a"];
-
-/** Lingkaran inisial berwarna (seperti avatar di kartu tugas referensi). */
-function Avatar({ label, index }: { label: string; index: number }) {
-  return (
-    <span
-      className="grid size-8 flex-none place-items-center rounded-full text-[11.5px] font-bold text-white"
-      style={{ background: AVATAR_COLORS[index % AVATAR_COLORS.length] }}
-      aria-hidden
-    >
-      {label}
-    </span>
-  );
-}
-
-/* ---------- Kartu ringkasan status (baris berwarna) ---------- */
+/* ---------- Kartu ringkasan status ---------- */
 
 type StatusKey = "paid" | "pending" | "due" | "late";
-const STATUS_CARDS: Record<StatusKey, { title: string; gradient: string; bar: string; to: string }> = {
-  paid: { title: "Lunas", gradient: "linear-gradient(135deg,#3fd3a0 0%,#14b07c 100%)", bar: "#0b8a5f", to: "/tagihan" },
-  pending: { title: "Cek bukti", gradient: "linear-gradient(135deg,#8d8cff 0%,#5b5bf0 100%)", bar: "#3b3bc4", to: "/pembayaran" },
-  due: { title: "Belum jatuh tempo", gradient: "linear-gradient(135deg,#ffad33 0%,#f08400 100%)", bar: "#b85f00", to: "/tagihan" },
-  late: { title: "Terlambat", gradient: "linear-gradient(135deg,#ff7aa8 0%,#f43f6e 100%)", bar: "#c81e4f", to: "/tagihan" },
+const STATUS_CARDS: Record<StatusKey, { title: string; question: string; dot: string; to: string }> = {
+  paid: { title: "Lunas", question: "Tagihan bulan ini selesai", dot: "var(--color-paid)", to: "/tagihan" },
+  pending: { title: "Cek bukti", question: "Bukti transfer menunggu dicek", dot: "var(--color-pending)", to: "/pembayaran" },
+  due: { title: "Belum jatuh tempo", question: "Masih dalam tenggat", dot: "var(--color-due)", to: "/tagihan" },
+  late: { title: "Terlambat", question: "Lewat tanggal jatuh tempo", dot: "var(--color-late)", to: "/tagihan" },
 };
 
+/** Angka besar "4 dari 8" + meteran titik: satu titik per kamar terisi, berwarna bila masuk status ini. */
 function StatusCard({ kind, rooms, occupied, detail }: { kind: StatusKey; rooms: BoardItem[]; occupied: number; detail: string }) {
   const c = STATUS_CARDS[kind];
-  const shown = rooms.slice(0, 3);
-  const pct = occupied ? Math.round((rooms.length / occupied) * 100) : 0;
   return (
-    <Link
-      to={c.to}
-      className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] text-white no-underline shadow-[0_8px_20px_-8px_rgba(28,29,42,0.35)] transition-transform hover:-translate-y-0.5"
-      style={{ background: c.gradient }}
-    >
-      <div className="flex flex-1 flex-col gap-2.5 px-4 pt-3.5 pb-3">
-        <div className="flex h-8 items-center">
-          {shown.map((r, i) => (
-            <span
-              key={r.code}
-              className="grid size-8 place-items-center rounded-full bg-white text-[11px] font-bold text-ink shadow-[0_0_0_2px_rgba(28,29,42,0.12)]"
-              style={{ marginLeft: i ? -7 : 0 }}
-            >
-              {r.code}
-            </span>
-          ))}
-          {rooms.length > shown.length ? (
-            <span className="-ml-[7px] grid size-8 place-items-center rounded-full bg-white/85 text-[11px] font-bold text-ink shadow-[0_0_0_2px_rgba(28,29,42,0.12)]">
-              +{rooms.length - shown.length}
-            </span>
-          ) : null}
-          {rooms.length === 0 ? <span className="text-[12px] text-white/80">Tidak ada kamar</span> : null}
-          <span className="num font-display ml-auto text-[24px] leading-none">{rooms.length}</span>
-        </div>
-        <div>
-          <div className="text-[15px] font-bold">{c.title}</div>
-          <div className="truncate text-[12.5px] text-white/85">{detail}</div>
-        </div>
+    <Link to={c.to} className="card group flex min-w-0 flex-col !p-4 text-ink sm:!p-5 no-underline transition-shadow hover:shadow-[var(--shadow-tile)]">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-[15px] font-bold">{c.title}</span>
+        <ArrowRight size={15} className="text-ink-3 transition-transform group-hover:translate-x-0.5" aria-hidden />
       </div>
-      <div className="h-1.5 bg-white/30" aria-hidden>
-        <div className="h-full" style={{ width: `${pct}%`, background: c.bar }} />
+      <span className="hidden text-[13px] text-ink-2 sm:block">{c.question}</span>
+      <div className="mt-3 flex items-baseline gap-1.5">
+        <span className="num font-display text-[34px] leading-none">{rooms.length}</span>
+        <span className="text-[13px] text-ink-2">dari {occupied} kamar</span>
+      </div>
+      <div className="dots mt-3" aria-hidden>
+        {Array.from({ length: occupied }, (_, i) => (
+          <i key={i} style={i < rooms.length ? { background: c.dot } : undefined} />
+        ))}
+      </div>
+      <div className="mt-3 truncate text-[12.5px] text-ink-2">
+        {rooms.length ? (
+          <>
+            Kamar <span className="font-semibold text-ink">{rooms.map((r) => r.code).join(", ")}</span>
+            {detail ? ` · ${detail}` : ""}
+          </>
+        ) : (
+          detail
+        )}
       </div>
     </Link>
   );
@@ -112,7 +85,7 @@ function StatusCard({ kind, rooms, occupied, detail }: { kind: StatusKey; rooms:
 
 interface TaskRow {
   key: string;
-  avatar: string;
+  room: string;
   text: string;
   sub?: string;
   to: string;
@@ -136,16 +109,18 @@ function TaskCard({
   return (
     <section className="card flex flex-col !p-4" aria-label={title}>
       <header className="flex items-center gap-2">
-        <h2 className="text-[15px] font-bold">{title}</h2>
-        {rows.length ? <span className="side-count num">{rows.length}</span> : null}
+        <h2 className="text-[15px] font-bold">
+          {title}
+          {rows.length ? <span className="num ml-1.5 font-semibold text-ink-3">{rows.length}</span> : null}
+        </h2>
         <span className="ml-auto text-ink-3">{icon}</span>
       </header>
       {rows.length ? (
-        <ul className="mt-3 flex flex-col gap-2.5">
-          {rows.slice(0, 3).map((r, i) => (
+        <ul className="mt-3 flex flex-col gap-2">
+          {rows.slice(0, 3).map((r) => (
             <li key={r.key}>
-              <Link to={r.to} className="flex items-center gap-2.5 text-ink no-underline hover:text-carbon">
-                <Avatar label={r.avatar} index={i} />
+              <Link to={r.to} className="flex items-center gap-3 rounded-[14px] bg-surface-2 px-3 py-2.5 text-ink no-underline hover:bg-carbon-wash">
+                <span className="plate plate-sm">{r.room}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">{r.text}</span>
                   {r.sub ? <span className="block truncate text-[12px] text-ink-2">{r.sub}</span> : null}
@@ -236,24 +211,24 @@ export function BoardPage() {
   const tasks = {
     payments: byTone.pending.map<TaskRow>((r) => ({
       key: r.code,
-      avatar: initials(r.tenant?.name ?? r.code),
+      room: r.code,
       text: r.tenant?.name ?? `Kamar ${r.code}`,
-      sub: `Kamar ${r.code}${r.invoice ? " · " + formatRupiah(r.invoice.outstanding) : ""}`,
+      sub: r.invoice ? formatRupiah(r.invoice.outstanding) : undefined,
       to: r.pending_payment_id ? `/pembayaran?id=${r.pending_payment_id}` : "/pembayaran",
     })),
     late: byTone.late.map<TaskRow>((r) => ({
       key: r.code,
-      avatar: initials(r.tenant?.name ?? r.code),
+      room: r.code,
       text: r.tenant?.name ?? `Kamar ${r.code}`,
-      sub: `Kamar ${r.code} · telat ${r.invoice?.days_overdue ?? 0} hari`,
+      sub: `Telat ${r.invoice?.days_overdue ?? 0} hari · ${formatRupiah(r.invoice?.outstanding ?? 0)}`,
       to: `/?kamar=${r.code}`,
     })),
     tickets: acts
       .filter((a) => a.kind === "ticket_new" || a.kind === "ticket_urgent")
-      .map<TaskRow>((a) => ({ key: a.ref_id, avatar: a.room_code, text: a.text, sub: `Kamar ${a.room_code}`, to: actionLink(a) })),
+      .map<TaskRow>((a) => ({ key: a.ref_id, room: a.room_code, text: a.text, to: actionLink(a) })),
     devices: acts
       .filter((a) => a.kind === "device_offline" || a.kind === "cutoff_soon")
-      .map<TaskRow>((a) => ({ key: a.kind + a.ref_id, avatar: a.room_code, text: a.text, sub: `Kamar ${a.room_code}`, to: actionLink(a) })),
+      .map<TaskRow>((a) => ({ key: a.kind + a.ref_id, room: a.room_code, text: a.text, to: actionLink(a) })),
   };
 
   const floors = board.data?.floor_plan ?? [];
@@ -262,14 +237,24 @@ export function BoardPage() {
   return (
     <div className="flex flex-col gap-7">
       {/* Judul + tombol ikon */}
-      <header className="flex flex-wrap items-center gap-4">
-        <div className="min-w-[200px] flex-1">
-          <h1 className="font-display text-[26px] leading-8">Papan</h1>
+      <header className="flex flex-wrap items-end gap-4">
+        <div className="min-w-[240px] flex-1">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <span className="text-[13px] font-semibold whitespace-nowrap text-ink-2">Papan{s ? ` · ${monthName(s.month)}` : ""}</span>
+            {USE_MOCK ? <span className="chip-note whitespace-nowrap">Contoh, data dummy</span> : null}
+          </div>
           {s ? (
-            <p className="mt-0.5 text-[14px] text-ink-2">
-              {monthName(s.month)} · {s.paid_count} dari {s.occupied} penghuni sudah lunas bulan ini.
-              {s.outstanding > 0 ? ` Sisa tagihan ${formatRupiah(s.outstanding)} di ${s.outstanding_rooms} kamar.` : ""}
-            </p>
+            <>
+              <h1 className="font-display mt-2 text-[28px] leading-[1.2] sm:text-[32px]">
+                <span className="num-u num">{s.paid_count}</span> dari <span className="num-u num">{s.occupied}</span> penghuni
+                sudah lunas bulan ini.
+              </h1>
+              <p className="mt-1.5 text-[15px] text-ink-2">
+                {s.outstanding > 0
+                  ? `Sisa tagihan ${formatRupiah(s.outstanding)} di ${s.outstanding_rooms} kamar.`
+                  : "Tidak ada sisa tagihan."}
+              </p>
+            </>
           ) : (
             <LoadingBlock lines={1} />
           )}
@@ -282,7 +267,7 @@ export function BoardPage() {
             <FileSignature size={16} aria-hidden /> Buat kontrak
           </ButtonLink>
         </div>
-        <div className="order-2 flex items-center gap-2 self-start sm:order-3 sm:self-center">
+        <div className="order-2 flex items-center gap-2 self-start sm:order-3 sm:self-end">
           {user?.role === "owner" ? (
             <IconButton to="/pengaturan" label="Pengaturan">
               <Settings size={18} strokeWidth={1.8} aria-hidden />
@@ -295,7 +280,7 @@ export function BoardPage() {
       </header>
 
       {s?.power_notes.length ? (
-        <p className="-mt-4 flex items-start gap-2 rounded-xl bg-late-soft px-3.5 py-2.5 text-[13px] font-medium text-late-ink">
+        <p className="-mt-3 flex items-start gap-2 rounded-[14px] bg-late-soft px-4 py-3 text-[13px] font-medium text-late-ink">
           <Zap size={15} className="mt-0.5 flex-none" aria-hidden /> {s.power_notes.join(" · ")}
         </p>
       ) : null}
@@ -305,24 +290,24 @@ export function BoardPage() {
         <LoadingBlock lines={2} />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <StatusCard kind="paid" rooms={byTone.paid} occupied={occupied} detail={`dari ${occupied} kamar terisi`} />
+          <StatusCard kind="paid" rooms={byTone.paid} occupied={occupied} detail="" />
           <StatusCard
             kind="pending"
             rooms={byTone.pending}
             occupied={occupied}
-            detail={byTone.pending.length ? `${formatRupiah(sum(byTone.pending))} menunggu dicek` : "Tidak ada bukti baru"}
+            detail={byTone.pending.length ? formatRupiah(sum(byTone.pending)) : "Tidak ada bukti baru"}
           />
           <StatusCard
             kind="due"
             rooms={byTone.due}
             occupied={occupied}
-            detail={byTone.due.length ? `${formatRupiah(sum(byTone.due))} belum dibayar` : "Semua sudah dibayar"}
+            detail={byTone.due.length ? formatRupiah(sum(byTone.due)) : "Tidak ada"}
           />
           <StatusCard
             kind="late"
             rooms={byTone.late}
             occupied={occupied}
-            detail={byTone.late.length ? `${formatRupiah(sum(byTone.late))} lewat tenggat` : "Tidak ada yang telat"}
+            detail={byTone.late.length ? formatRupiah(sum(byTone.late)) : "Tidak ada yang telat"}
           />
         </div>
       )}
