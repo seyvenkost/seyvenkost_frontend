@@ -5,7 +5,7 @@
  * Token desain. Latar krem hangat, teks navy, satu aksen kobalt, tanpa gradasi dekoratif.
  * Kartu putih besar dengan bayangan sangat halus; angka besar "3 dari 4" dan meteran titik
  * (satu titik = satu kamar). Warna mencolok hanya untuk status bayar. Login & halaman depan
- * memakai latar langit (komponen Sky).
+ * memakai gaya yang sama dengan dasbor.
  */
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
@@ -54,8 +54,6 @@
   --color-field: #f4f2ed;
   --shadow-soft: 0 1px 2px rgba(21, 33, 59, 0.04), 0 20px 40px -28px rgba(21, 33, 59, 0.18);
   --shadow-tile: 0 1px 2px rgba(21, 33, 59, 0.05), 0 0 0 1px rgba(21, 33, 59, 0.08);
-  --gradient-sky: linear-gradient(180deg, #b4ddf6 0%, #d3ebfa 38%, #eef6fd 100%);
-  --gradient-ink: linear-gradient(180deg, #34364a 0%, #15161f 100%);
 }
 
 @layer base {

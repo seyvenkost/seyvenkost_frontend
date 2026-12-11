@@ -9,6 +9,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { useAccess } from "@/features/auth/PropertyProvider";
 import { deviceLabel, ROLE_LABEL } from "@/features/auth/permissions";
 import { cx } from "@/lib/cx";
+import { Mark } from "@/components/ui/Logo";
 import { NAV_GROUPS, NAV_ITEMS, PORTFOLIO_PATH, SETTINGS_ITEM, type NavItem } from "./nav";
 
 /** Menu tampil bila peran cocok, kost aktif punya perangkatnya, dan pengguna punya izinnya. */
@@ -27,19 +28,6 @@ function useShellData() {
   const allowed = useNavAllowed();
   const countOf = (n: NavItem) => (summary.data && n.count ? n.count(summary.data) : 0);
   return { user, allowed, countOf };
-}
-
-/** Tanda SiKost: denah 2x2 kamar, satu kamar berwarna. */
-function Mark({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden className="flex-none">
-      <rect x="1" y="1" width="24" height="24" rx="7" fill="var(--color-ink)" />
-      <rect x="5" y="5" width="7.5" height="7.5" rx="1.5" fill="var(--color-carbon)" />
-      <rect x="13.5" y="5" width="7.5" height="7.5" rx="1.5" fill="#fff" fillOpacity="0.92" />
-      <rect x="5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="#fff" fillOpacity="0.92" />
-      <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="#fff" fillOpacity="0.92" />
-    </svg>
-  );
 }
 
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
