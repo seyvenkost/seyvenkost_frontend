@@ -2,24 +2,24 @@
 @import "tailwindcss";
 
 /*
- * Token desain. Referensi visual: wickret.cuberto.com — Montserrat tebal dengan tracking rapat,
- * teks biru ultramarine (bukan hitam), bidang pastel (biru pucat, es, krem, pink, kuning),
- * tombol berbentuk pil, kartu bersudut besar. Struktur & komponen tetap docs/09.
+ * Token desain. Mengikuti halaman login: latar langit biru, lembar & kartu putih dengan garis tipis,
+ * input berisi abu kebiruan, tombol utama navy pekat (kotak membulat, bukan pil), tombol sekunder
+ * putih seperti ubin ikon. Warna mencolok hanya untuk status bayar. Struktur & komponen tetap docs/09.
  */
 @theme {
   --font-sans: "Montserrat", system-ui, sans-serif;
   --font-display: "Montserrat", system-ui, sans-serif;
 
-  --color-wall: #ecf1fd;
+  --color-wall: #e4f1fb;
   --color-paper: #ffffff;
-  --color-surface-2: #f5f8ff;
+  --color-surface-2: #f1f5fb;
   --color-ink: #030762;
   --color-ink-2: #5b60a3;
   --color-ink-3: #a1a6d6;
-  --color-rule: #e0e7fa;
+  --color-rule: #e2e8f3;
   --color-carbon: #2128bd;
   --color-carbon-strong: #0019ac;
-  --color-carbon-wash: #e8eefe;
+  --color-carbon-wash: #e9effc;
   --color-bright: #005ffe;
 
   --color-paid: #18a46b;
@@ -40,17 +40,21 @@
   --color-maint-ink: #7a5a3c;
   --color-maint-hatch: #f5dfca;
   --color-power-off: #ffe5e3;
-  --color-plan-wall: #d4dcf5;
+  --color-plan-wall: #d5e1f2;
 
-  --radius-control: 999px;
-  --radius-input: 14px;
-  --radius-chip: 999px;
-  --radius-card: 28px;
-  --radius-panel: 28px;
-  --radius-sheet: 32px;
-  --radius-plate: 8px;
+  --radius-control: 12px;
+  --radius-input: 12px;
+  --radius-chip: 10px;
+  --radius-card: 20px;
+  --radius-panel: 20px;
+  --radius-sheet: 28px;
+  --radius-plate: 7px;
 
-  --shadow-soft: 0 1px 2px rgba(3, 7, 98, 0.04), 0 18px 40px -18px rgba(33, 40, 189, 0.22);
+  --color-field: #eef2f9;
+  --shadow-soft: 0 24px 60px rgba(3, 7, 98, 0.08), 0 0 0 1px rgba(3, 7, 98, 0.05);
+  --shadow-tile: 0 4px 12px rgba(3, 7, 98, 0.07), 0 0 0 1px rgba(3, 7, 98, 0.06);
+  --gradient-sky: linear-gradient(180deg, #b4ddf6 0%, #d3ebfa 38%, #eef6fd 100%);
+  --gradient-ink: linear-gradient(180deg, #262b8a 0%, #030762 100%);
 }
 
 @layer base {
@@ -59,7 +63,7 @@
   }
   body {
     margin: 0;
-    background: var(--color-wall);
+    background: var(--color-wall) var(--gradient-sky) fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 14px;
@@ -96,7 +100,8 @@
     padding: 0 18px;
     border-radius: var(--radius-control);
     border: 1px solid transparent;
-    background: var(--color-carbon-wash);
+    background: var(--color-paper);
+    box-shadow: var(--shadow-tile);
     cursor: pointer;
     font-weight: 600;
     font-size: 14px;
@@ -106,28 +111,34 @@
     gap: 6px;
     white-space: nowrap;
     text-decoration: none;
-    color: var(--color-carbon);
+    color: var(--color-ink);
     transition:
       background-color 160ms,
+      filter 160ms,
       transform 160ms;
   }
   .btn:hover {
-    background: #dce5fd;
+    background: #f6f9fe;
   }
   .btn:active {
     transform: scale(0.97);
   }
   .btn-primary {
-    background: var(--color-carbon);
-    border-color: var(--color-carbon);
+    background: var(--gradient-ink);
+    border-color: #02043f;
     color: #fff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 6px 14px rgba(3, 7, 98, 0.2);
   }
   .btn-primary:hover {
-    background: var(--color-carbon-strong);
+    background: var(--gradient-ink);
+    filter: brightness(1.12);
   }
   .btn-danger {
     background: var(--color-late-soft);
     color: var(--color-late-ink);
+    box-shadow: none;
   }
   .btn-danger:hover {
     background: #ffd6d2;
@@ -135,6 +146,7 @@
   .btn-text {
     border: 0;
     background: none;
+    box-shadow: none;
     color: var(--color-carbon);
     padding: 0 4px;
     height: auto;
@@ -151,6 +163,7 @@
   .btn-lg {
     height: 48px;
     padding: 0 24px;
+    border-radius: 14px;
   }
   .btn:disabled {
     opacity: 0.45;
@@ -161,11 +174,13 @@
   .input {
     height: 44px;
     width: 100%;
-    border: 1.5px solid var(--color-rule);
+    border: 1.5px solid transparent;
     border-radius: var(--radius-input);
-    background: #fff;
+    background: var(--color-field);
     padding: 0 14px;
-    transition: border-color 160ms;
+    transition:
+      border-color 160ms,
+      background-color 160ms;
   }
   textarea.input {
     height: auto;
@@ -174,7 +189,12 @@
   }
   .input:focus {
     border-color: var(--color-carbon);
+    background: #fff;
     outline: none;
+  }
+  .input::placeholder {
+    color: var(--color-ink-2);
+    opacity: 0.8;
   }
   .input[aria-invalid="true"] {
     border-color: var(--color-late);
@@ -216,9 +236,11 @@
 
   /* Kartu & baris */
   .card {
-    background: var(--color-surface-2);
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-card);
-    padding: 22px 24px;
+    padding: 20px 22px;
+    box-shadow: 0 1px 2px rgba(3, 7, 98, 0.04);
   }
   .hline {
     display: flex;
@@ -234,7 +256,7 @@
   .note {
     background: var(--color-carbon-wash);
     color: var(--color-carbon-strong);
-    border-radius: 18px;
+    border-radius: 14px;
     padding: 14px 16px;
     font-size: 13px;
     line-height: 19px;
@@ -243,7 +265,8 @@
   /* Tabel (09 §6) */
   .table-wrap {
     border: 1px solid var(--color-rule);
-    border-radius: 24px;
+    border-radius: 16px;
+    background: var(--color-paper);
     overflow: auto;
   }
   .table {
@@ -347,7 +370,7 @@
     transition: background-color 120ms;
   }
   .side-link:hover {
-    background: rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.55);
   }
   .side-icon {
     flex: none;
@@ -389,7 +412,7 @@
     align-items: center;
     justify-content: center;
     background: var(--color-surface-2);
-    border-radius: 16px;
+    border-radius: 14px;
   }
   /* Layar sempit: label lantai jadi baris di atas denah supaya kamar dapat lebar penuh. */
   @media (max-width: 600px) {
@@ -540,7 +563,7 @@
     width: 14px;
     height: 14px;
     border-radius: 4px;
-    box-shadow: inset 0 0 0 1px rgba(3, 7, 98, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(3, 7, 98, 0.1);
   }
 
   /* Kwitansi (09 §6) */
@@ -552,7 +575,7 @@
   }
   .receipt {
     background: #fff;
-    border-radius: 0 0 20px 20px;
+    border-radius: 0 0 16px 16px;
     padding: 14px 18px 18px;
   }
   .receipt-mini {
@@ -574,7 +597,7 @@
 
   /* Indikator listrik (PowerMeter) */
   .power {
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 12px 14px;
     display: flex;
     flex-wrap: wrap;
@@ -611,7 +634,7 @@
   }
   .kanban-card {
     background: #fff;
-    border-radius: 20px;
+    border-radius: 14px;
     padding: 12px 14px;
     border: 1px solid var(--color-rule);
   }

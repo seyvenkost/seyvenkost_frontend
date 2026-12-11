@@ -25,7 +25,7 @@ function PropertyHeader() {
   const initial = name.replace(/^kost\s+/i, "").trim()[0]?.toUpperCase() ?? "S";
   return (
     <Link to="/" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 no-underline hover:bg-white/60">
-      <span className="grid size-8 flex-none place-items-center rounded-lg bg-carbon text-[14px] font-bold text-white">
+      <span className="grid size-8 flex-none place-items-center rounded-lg bg-[image:var(--gradient-ink)] text-[14px] font-bold text-white">
         {initial}
       </span>
       <span className="min-w-0">
@@ -65,7 +65,7 @@ function AccountRow() {
   if (!user) return null;
   return (
     <div className="flex items-center gap-2.5 rounded-lg px-2 py-2">
-      <span className="grid size-8 flex-none place-items-center rounded-lg bg-paper text-[13px] font-bold text-carbon shadow-[0_0_0_1px_var(--color-rule)]">
+      <span className="grid size-8 flex-none place-items-center rounded-lg bg-paper text-[13px] font-bold text-carbon shadow-[var(--shadow-tile)]">
         {user.name.trim()[0]?.toUpperCase()}
       </span>
       <span className="min-w-0 flex-1">
@@ -136,10 +136,10 @@ export function TopBar() {
   const total = NAV_ITEMS.filter(allowed).reduce((a, n) => a + countOf(n), 0);
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-rule bg-wall px-3 py-2.5 lg:hidden">
+    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-white/60 bg-wall/80 px-3 py-2.5 backdrop-blur-md lg:hidden">
       <RD.Root open={open} onOpenChange={setOpen}>
         <RD.Trigger
-          className="relative grid size-9 flex-none place-items-center rounded-lg bg-paper text-ink shadow-[0_0_0_1px_var(--color-rule)]"
+          className="relative grid size-9 flex-none place-items-center rounded-lg bg-paper text-ink shadow-[var(--shadow-tile)]"
           aria-label={total ? `Buka menu, ${total} perlu tindakan` : "Buka menu"}
         >
           <Menu size={18} strokeWidth={1.75} aria-hidden />
@@ -149,7 +149,7 @@ export function TopBar() {
           <RD.Overlay className="fixed inset-0 z-40 bg-[rgba(3,7,98,0.28)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
           <RD.Content
             aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[85vw] flex-col gap-6 overflow-y-auto bg-wall px-3 pt-4 pb-3 shadow-[0_24px_60px_-20px_rgba(3,7,98,0.4)] data-[state=open]:animate-[drawer-in_200ms_ease-out]"
+            className="fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[85vw] flex-col gap-6 overflow-y-auto bg-wall bg-[image:var(--gradient-sky)] px-3 pt-4 pb-3 shadow-[0_24px_60px_-20px_rgba(3,7,98,0.4)] data-[state=open]:animate-[drawer-in_200ms_ease-out]"
           >
             <RD.Title className="sr-only">Menu</RD.Title>
             <RD.Close

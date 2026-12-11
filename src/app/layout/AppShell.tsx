@@ -2,8 +2,8 @@ import { Outlet } from "react-router";
 import { Sidebar, TopBar } from "./Sidebar";
 
 /**
- * Kerangka web admin: sidebar 216px di atas --wall, lembar konten putih radius 24
- * mengambang 12px (docs/09 §4, docs/10 A Kerangka). Di bawah 1024px sidebar diganti
+ * Kerangka web admin: sidebar 220px di atas latar langit, lembar konten putih radius 28
+ * mengambang 12px (gaya kartu halaman login) (docs/09 §4, docs/10 A Kerangka). Di bawah 1024px sidebar diganti
  * bilah atas + laci menu.
  */
 export function AppShell() {
@@ -19,7 +19,7 @@ export function AppShell() {
       <TopBar />
       <main
         id="konten"
-        className="m-2 mt-0 min-w-0 flex-1 rounded-[var(--radius-sheet)] bg-paper p-5 shadow-[var(--shadow-soft)] sm:mx-3 sm:p-7 lg:my-3 lg:mr-3 lg:ml-0 lg:px-9 lg:pt-7 lg:pb-10"
+        className="m-2 mt-0 min-w-0 flex-1 rounded-[var(--radius-sheet)] border border-white/80 bg-paper p-5 shadow-[var(--shadow-soft)] sm:mx-3 sm:p-7 lg:my-3 lg:mr-3 lg:ml-0 lg:px-9 lg:pt-7 lg:pb-10"
       >
         <Outlet />
       </main>
