@@ -8,16 +8,25 @@ import { errorMessage } from "@/api/errors";
 import { Badge, Button, ErrorState, LoadingBlock, PageHeader, SectionTitle, useToast } from "@/components/ui";
 import { invalidateOperational } from "@/features/board/api";
 import { PowerDialog } from "@/features/board/components/PowerDialog";
+import { useAccess } from "@/features/auth/PropertyProvider";
 import { formatDateTime } from "@/lib/date";
 
 /** A7 Listrik: status relay per kamar, perintah manual, riwayat. */
 export function PowerPage() {
   const qc = useQueryClient();
   const toast = useToast();
-  const devices = useQuery({ queryKey: keys.power.devices(), queryFn: api.listPowerDevices, refetchInterval: 30_000 });
+  const control = useAccess().can("power.control");
+  const devices = useQuery({
+    queryKey: keys.power.devices(),
+    queryFn: api.listPowerDevices,
+    refetchInterval: 30_000,
+  });
   const events = useQuery({ queryKey: keys.power.events(), queryFn: () => api.listPowerEvents() });
   const [cmd, setCmd] = useState<{ device: PowerDevice; state: "on" | "off" } | null>(null);
-  const resend = useMutation({ mutationFn: api.resendPowerCommand, onSuccess: () => invalidateOperational(qc) });
+  const resend = useMutation({
+    mutationFn: api.resendPowerCommand,
+    onSuccess: () => invalidateOperational(qc),
+  });
   const auto = useMutation({
     mutationFn: (v: { room: string; enabled: boolean }) => api.setAutoCutoff(v.room, v.enabled),
     onSuccess: () => invalidateOperational(qc),
@@ -69,7 +78,11 @@ export function PowerPage() {
                       <span
                         className={`inline-flex items-center gap-1.5 font-semibold ${d.desired_state === "on" ? "text-paid-ink" : "text-late-ink"}`}
                       >
-                        {d.desired_state === "on" ? <Zap size={14} aria-hidden /> : <ZapOff size={14} aria-hidden />}
+                        {d.desired_state === "on" ? (
+                          <Zap size={14} aria-hidden />
+                        ) : (
+                          <ZapOff size={14} aria-hidden />
+                        )}
                         {d.desired_state === "on" ? "Menyala" : "Diputus"}
                       </span>
                       {mismatch ? <p className="text-[12px] text-due-ink">Menunggu relay mengikuti</p> : null}
@@ -85,6 +98,7 @@ export function PowerPage() {
                           type="checkbox"
                           className="size-4 accent-carbon"
                           checked={d.auto_cutoff}
+                          disabled={!control}
                           onChange={(e) =>
                             auto.mutate(
                               { room: d.room_code, enabled: e.target.checked },
@@ -96,18 +110,27 @@ export function PowerPage() {
                       </label>
                     </td>
                     <td className="text-right whitespace-nowrap">
-                      {mismatch ? (
-                        <Button size="sm" variant="text" icon={<RefreshCw size={15} />} onClick={() => doResend(d.room_code)}>
+                      {!control ? null : mismatch ? (
+                        <Button
+                          size="sm"
+                          variant="text"
+                          icon={<RefreshCw size={15} />}
+                          onClick={() => doResend(d.room_code)}
+                        >
                           Kirim ulang
                         </Button>
                       ) : null}
-                      <Button
-                        size="sm"
-                        variant={d.desired_state === "on" ? "danger" : "primary"}
-                        onClick={() => setCmd({ device: d, state: d.desired_state === "on" ? "off" : "on" })}
-                      >
-                        {d.desired_state === "on" ? "Putus" : "Nyalakan"}
-                      </Button>
+                      {!control ? null : (
+                        <Button
+                          size="sm"
+                          variant={d.desired_state === "on" ? "danger" : "primary"}
+                          onClick={() =>
+                            setCmd({ device: d, state: d.desired_state === "on" ? "off" : "on" })
+                          }
+                        >
+                          {d.desired_state === "on" ? "Putus" : "Nyalakan"}
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -124,7 +147,10 @@ export function PowerPage() {
         ) : (
           <ul className="mt-2">
             {events.data?.map((e) => (
-              <li key={e.id} className="flex items-start gap-3 border-t border-rule py-2.5 text-sm first:border-t-0">
+              <li
+                key={e.id}
+                className="flex items-start gap-3 border-t border-rule py-2.5 text-sm first:border-t-0"
+              >
                 <span className="plate plate-sm">{e.room_code}</span>
                 <span className="flex-1">
                   <strong>{e.state === "on" ? "Dinyalakan" : "Diputus"}</strong> · {e.reason}

@@ -1,12 +1,47 @@
-import { Outlet } from "react-router";
-import { Sidebar, TopBar } from "./Sidebar";
+import { Outlet, useLocation } from "react-router";
+import { ButtonLink, EmptyState, PageHeader } from "@/components/ui";
+import { useAccess } from "@/features/auth/PropertyProvider";
+import { navItemFor } from "./nav";
+import { Sidebar, TopBar, useNavAllowed } from "./Sidebar";
 
 /**
- * Kerangka web admin: sidebar putih 232px dengan garis kanan, konten langsung di atas latar abu
- * terang (kartu putih di dalam halaman) (docs/09 §4, docs/10 A Kerangka). Di bawah 1024px sidebar diganti
- * bilah atas + laci menu.
+ * Penjaga akses per halaman: menu yang tidak berlaku di kost aktif (mis. Pintu di kost administrasi)
+ * atau tanpa izin staf menampilkan pesan, bukan halaman kosong atau error.
+ */
+function Guarded() {
+  const { pathname } = useLocation();
+  const { current } = useAccess();
+  const allowed = useNavAllowed();
+  const item = navItemFor(pathname);
+  if (item && !allowed(item)) {
+    const noDevice = item.device && current && !current.devices[item.device];
+    return (
+      <>
+        <PageHeader title={item.label} />
+        <EmptyState
+          text={
+            noDevice
+              ? `${current.name} belum memakai perangkat digital untuk ${item.label.toLowerCase()}. Halaman ini hanya ada di kost yang sudah terpasang perangkatnya.`
+              : "Akun Anda tidak punya izin untuk halaman ini di kost ini. Minta admin menambahkan izinnya di halaman Staf."
+          }
+          action={
+            <ButtonLink to="/" variant="primary">
+              Buka Papan
+            </ButtonLink>
+          }
+        />
+      </>
+    );
+  }
+  return <Outlet />;
+}
+
+/**
+ * Kerangka web admin: panel menu navy terkunci di kiri (fixed), konten di atas latar krem
+ * dengan jarak kiri selebar panel. Di bawah 1024px panel diganti bilah atas + laci menu.
  */
 export function AppShell() {
+  const { currentId } = useAccess();
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <a
@@ -17,11 +52,8 @@ export function AppShell() {
       </a>
       <Sidebar />
       <TopBar />
-      <main
-        id="konten"
-        className="min-w-0 flex-1 px-4 pt-5 pb-10 sm:px-6 lg:px-8 lg:pt-6"
-      >
-        <Outlet />
+      <main id="konten" className="min-w-0 flex-1 px-4 pt-5 pb-10 sm:px-6 lg:pt-6 lg:pr-8 lg:pl-[284px]">
+        <Guarded key={currentId} />
       </main>
     </div>
   );

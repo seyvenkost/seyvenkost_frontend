@@ -13,14 +13,62 @@ export type ISODate = string;
 /** Waktu ISO-8601 UTC */
 export type ISODateTime = string;
 
+/** owner = "Admin" di UI web (pemilik usaha, akses semua kost). staff = "Staf" (akses per kost). */
 export type Role = "owner" | "staff" | "tenant";
+
+/** Izin staf per kost. Admin (owner) selalu punya semua izin di semua kost. */
+export type Permission =
+  | "payments.verify"
+  | "cash.record"
+  | "invoices.manage"
+  | "tenants.manage"
+  | "rooms.manage"
+  | "tickets.manage"
+  | "door.unlock"
+  | "power.control";
+
+/** Kost yang boleh dibuka seorang staf beserta izinnya (tabel user_properties). */
+export interface PropertyAccess {
+  property_id: string;
+  permissions: Permission[];
+}
 
 export interface User {
   id: string;
   name: string;
   email: string;
   role: Role;
+  /** Kost utama/awal. */
   property_id: string;
+  /** Staf: daftar kost + izin. Admin: kosong (semua kost). */
+  access?: PropertyAccess[];
+}
+
+/** Perangkat digital yang terpasang di sebuah kost. Kost tanpa perangkat = administrasi saja. */
+export interface DeviceFeatures {
+  smart_door: boolean;
+  smart_power: boolean;
+}
+
+export interface Property {
+  id: string;
+  name: string;
+  address: string;
+  devices: DeviceFeatures;
+  total_rooms: number;
+}
+
+/** Baris ringkasan "Semua kost" (khusus admin). */
+export interface PortfolioRow {
+  property: Property;
+  summary: DashboardSummary;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  access: PropertyAccess[];
 }
 
 export interface LoginResponse {
@@ -305,6 +353,7 @@ export interface Settings {
   reminders_days: number[];
   bank_accounts: BankAccount[];
   floor_plan: FloorPlanFloor[];
+  devices: DeviceFeatures;
 }
 
 export interface ApiErrorBody {

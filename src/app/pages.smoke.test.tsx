@@ -53,6 +53,8 @@ const PAGES: [string, RegExp][] = [
   ["/kerusakan", /Dikerjakan/],
   ["/keuangan", /12 bulan terakhir/],
   ["/pengaturan", /Pemutusan listrik otomatis/],
+  ["/semua-kost", /penghuni di 4 kost/],
+  ["/staf", /Pak Darto/],
 ];
 
 describe("halaman", () => {

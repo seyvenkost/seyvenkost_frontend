@@ -26,16 +26,18 @@ interface RoomTileProps {
   onSelect: (code: string) => void;
   /** Urutan untuk animasi isi warna dari lorong keluar (docs/09 §7). */
   order?: number;
+  /** false di kost tanpa listrik digital: ikon listrik/relay disembunyikan. */
+  showPower?: boolean;
 }
 
-export function RoomTile({ item, doorSide, selected, onSelect, order = 0 }: RoomTileProps) {
+export function RoomTile({ item, doorSide, selected, onSelect, order = 0, showPower = true }: RoomTileProps) {
   const tone = roomTone(item);
   const name = item.tenant
     ? shortName(item.tenant.name)
     : tone === "maint"
       ? "Sedang diperbaiki"
       : "Kosong, siap huni";
-  const powerOff = !!item.tenant && item.power.desired === "off";
+  const powerOff = showPower && !!item.tenant && item.power.desired === "off";
 
   return (
     <button
@@ -50,7 +52,7 @@ export function RoomTile({ item, doorSide, selected, onSelect, order = 0 }: Room
       <span className="plate">{item.code}</span>
       <span className="room-icons">
         {powerOff ? <ZapOff size={16} strokeWidth={2.2} aria-hidden /> : null}
-        {!item.power.online ? <span className="offline-dot" title="Relay tidak terhubung" /> : null}
+        {showPower && !item.power.online ? <span className="offline-dot" title="Relay tidak terhubung" /> : null}
       </span>
       <span className="room-name">{name}</span>
       <span className="room-status">{roomStatusText(item)}</span>

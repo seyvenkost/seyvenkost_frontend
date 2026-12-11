@@ -13,14 +13,21 @@ function IconInput({
   icon,
   trailing,
   ...rest
-}: { id: string; label: string; icon: ReactNode; trailing?: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  trailing?: ReactNode;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div>
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
       <div className="relative">
-        <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-2">{icon}</span>
+        <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-2">
+          {icon}
+        </span>
         <input
           id={id}
           placeholder={label}
@@ -90,7 +97,10 @@ export function LoginPage() {
           </p>
 
           {error ? (
-            <div role="alert" className="mt-5 rounded-xl bg-late-soft px-3.5 py-3 text-[14px] font-semibold text-late-ink">
+            <div
+              role="alert"
+              className="mt-5 rounded-xl bg-late-soft px-3.5 py-3 text-[14px] font-semibold text-late-ink"
+            >
               {error}
             </div>
           ) : null}
@@ -121,7 +131,11 @@ export function LoginPage() {
                   aria-pressed={showPassword}
                   className="grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-ink-2 hover:text-ink"
                 >
-                  {showPassword ? <EyeOff size={17} strokeWidth={1.9} /> : <Eye size={17} strokeWidth={1.9} />}
+                  {showPassword ? (
+                    <EyeOff size={17} strokeWidth={1.9} />
+                  ) : (
+                    <Eye size={17} strokeWidth={1.9} />
+                  )}
                 </button>
               }
             />
@@ -155,8 +169,9 @@ export function LoginPage() {
                 <span className="h-px flex-1 border-t border-dashed border-ink-3/60" />
               </div>
               <p className="mt-3 text-center text-[12.5px] leading-5 text-ink-2">
-                Pemilik <b className="text-ink">owner@sikost.test</b>, staf <b className="text-ink">staff@sikost.test</b>,
-                sandi <b className="text-ink">password</b>
+                Admin <b className="text-ink">owner@sikost.test</b>, staf{" "}
+                <b className="text-ink">staff@sikost.test</b> atau{" "}
+                <b className="text-ink">sari@sikost.test</b>, sandi <b className="text-ink">password</b>
               </p>
             </>
           ) : null}

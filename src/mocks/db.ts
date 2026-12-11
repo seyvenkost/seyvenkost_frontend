@@ -3,6 +3,8 @@
  * Skenario mengikuti docs/13-TESTING.md §4 dan prototipe docs/design/SiKost.html:
  * 01–03 lunas · 04 terlambat 5 hari & listrik diputus · 05 jatuh tempo 12 Des · 06 bukti menunggu ·
  * 07 lunas, relay offline · 08 kosong · 09 terlambat 2 hari · 10 perbaikan.
+ * Ada 4 kost: Kost Lavinia (pintu & listrik digital, skenario di atas) dan 3 kost administrasi
+ * (Melati, Kenanga, Anggrek) tanpa perangkat. `db` selalu menunjuk kost yang sedang dipilih.
  * Data hilang saat halaman dimuat ulang (sengaja; tidak ada penyimpanan).
  */
 import type {
@@ -15,6 +17,8 @@ import type {
   LeaseStatus,
   PaymentMethod,
   PaymentStatus,
+  Permission,
+  PropertyAccess,
   RoomStatus,
   Settings,
   TicketComment,
@@ -179,7 +183,13 @@ const FLOOR_PLAN: FloorPlanFloor[] = [
     utility: "Kamar mandi bersama dan ruang penjaga",
     stairs: "Tangga ke lantai 2",
   },
-  { floor: 2, top: ["06", "07", "08"], bottom: ["09", "10"], utility: "Jemuran dan dapur bersama", stairs: "Tangga turun" },
+  {
+    floor: 2,
+    top: ["06", "07", "08"],
+    bottom: ["09", "10"],
+    utility: "Jemuran dan dapur bersama",
+    stairs: "Tangga turun",
+  },
 ];
 
 const BANK: BankAccount = { bank: "BCA", number: "1234567890", holder: "Lavinia" };
@@ -293,7 +303,12 @@ function seed(): Db {
       if (due < l.start_date) continue;
       const items: InvoiceItem[] = [
         { id: newId("it"), kind: "rent", label: `Sewa kamar ${label}`, amount: l.monthly_rent },
-        ...l.charges.map((c) => ({ id: newId("it"), kind: "fixed" as const, label: c.label, amount: c.amount })),
+        ...l.charges.map((c) => ({
+          id: newId("it"),
+          kind: "fixed" as const,
+          label: c.label,
+          amount: c.amount,
+        })),
       ];
       const total = items.reduce((a, b) => a + b.amount, 0);
       const inv: DbInvoice = {
@@ -330,16 +345,16 @@ function seed(): Db {
   }
 
   // Desember (skenario utama)
-  const dec = (
-    room: string,
-    due: string,
-    extra: InvoiceItem[] = [],
-    paid = false,
-  ): DbInvoice => {
+  const dec = (room: string, due: string, extra: InvoiceItem[] = [], paid = false): DbInvoice => {
     const l = leases.find((x) => x.room_code === room)!;
     const items: InvoiceItem[] = [
       { id: newId("it"), kind: "rent", label: "Sewa kamar Desember", amount: l.monthly_rent },
-      ...l.charges.map((c) => ({ id: newId("it"), kind: "fixed" as const, label: c.label, amount: c.amount })),
+      ...l.charges.map((c) => ({
+        id: newId("it"),
+        kind: "fixed" as const,
+        label: c.label,
+        amount: c.amount,
+      })),
       ...extra,
     ];
     const total = items.reduce((a, b) => a + b.amount, 0);
@@ -408,7 +423,9 @@ function seed(): Db {
   };
   P(i03, "transfer", 1450000, "2026-12-01", "19:20", "Mandiri", "SINTA PURNAMA", "verified");
   P(i01, "transfer", 1200000, "2026-12-02", "08:02", "BCA", "DEWI ANGGRAINI", "verified");
-  P(i02, "cash", 1200000, "2026-12-04", "16:30", null, "Fajar Nugroho", "verified", { verified_by: "Pak Darto" });
+  P(i02, "cash", 1200000, "2026-12-04", "16:30", null, "Fajar Nugroho", "verified", {
+    verified_by: "Pak Darto",
+  });
   P(i07, "transfer", 1200000, "2026-12-05", "12:11", "BRI", "YOGA SAPUTRA", "verified");
   P(i04, "transfer", 1350000, "2026-12-07", "21:40", "BCA", "RINA MAHARANI", "rejected", {
     reject_reason: "Dana belum masuk ke rekening.",
@@ -435,7 +452,14 @@ function seed(): Db {
   Object.assign(pw("10"), { desired: "off", reported: "off", since: wib("2026-11-28", "09:00") });
 
   const doors: DbDoor[] = [
-    { id: "dfront", name: "Pintu depan", room_code: null, external_lock_id: "32497300", online: true, battery_percent: 78 },
+    {
+      id: "dfront",
+      name: "Pintu depan",
+      room_code: null,
+      external_lock_id: "32497300",
+      online: true,
+      battery_percent: 78,
+    },
     ...rooms.map((r, i) => ({
       id: `d${r.code}`,
       name: `Kamar ${r.code}`,
@@ -446,7 +470,15 @@ function seed(): Db {
     })),
   ];
 
-  const A = (door: string, actor: string, method: AccessMethod, date: string, time: string, source: "sikost" | "seyven_sync" = "seyven_sync", success = true): DbAccessLog => ({
+  const A = (
+    door: string,
+    actor: string,
+    method: AccessMethod,
+    date: string,
+    time: string,
+    source: "sikost" | "seyven_sync" = "seyven_sync",
+    success = true,
+  ): DbAccessLog => ({
     id: newId("a"),
     door_id: door,
     actor_name: actor,
@@ -491,7 +523,14 @@ function seed(): Db {
       priority: "normal",
       status: "in_progress",
       created_at: wib("2026-12-08", "19:10"),
-      comments: [{ id: "c1", author: "Pak Darto", body: "Saya cek besok pagi.", created_at: wib("2026-12-08", "20:00") }],
+      comments: [
+        {
+          id: "c1",
+          author: "Pak Darto",
+          body: "Saya cek besok pagi.",
+          created_at: wib("2026-12-08", "20:00"),
+        },
+      ],
       cost: null,
       cost_to: null,
     },
@@ -505,7 +544,9 @@ function seed(): Db {
       priority: "normal",
       status: "done",
       created_at: wib("2026-12-03", "18:00"),
-      comments: [{ id: "c2", author: "Lavinia", body: "Lampu sudah diganti.", created_at: wib("2026-12-04", "10:00") }],
+      comments: [
+        { id: "c2", author: "Lavinia", body: "Lampu sudah diganti.", created_at: wib("2026-12-04", "10:00") },
+      ],
       cost: 35000,
       cost_to: "property",
     },
@@ -547,11 +588,23 @@ function seed(): Db {
   ];
 
   const activity: DbActivity[] = [
-    { id: newId("ac"), text: "Nadia (06) mengirim bukti transfer Rp1.100.000", at: wib("2026-12-10", "08:05") },
+    {
+      id: newId("ac"),
+      text: "Nadia (06) mengirim bukti transfer Rp1.100.000",
+      at: wib("2026-12-10", "08:05"),
+    },
     { id: newId("ac"), text: "Sinta (03) melaporkan: AC menetes ke kasur", at: wib("2026-12-10", "07:30") },
-    { id: newId("ac"), text: "Sistem memutus listrik kamar 04 (terlambat 4 hari)", at: wib("2026-12-09", "10:00") },
+    {
+      id: newId("ac"),
+      text: "Sistem memutus listrik kamar 04 (terlambat 4 hari)",
+      at: wib("2026-12-09", "10:00"),
+    },
     { id: newId("ac"), text: "Peringatan pemutusan terkirim ke Kevin (09)", at: wib("2026-12-09", "08:00") },
-    { id: newId("ac"), text: "Bukti transfer Rina (04) ditolak: dana belum masuk", at: wib("2026-12-08", "07:50") },
+    {
+      id: newId("ac"),
+      text: "Bukti transfer Rina (04) ditolak: dana belum masuk",
+      at: wib("2026-12-08", "07:50"),
+    },
   ];
 
   const settings: Settings = {
@@ -566,6 +619,7 @@ function seed(): Db {
     reminders_days: [-3, -1, 0, 1],
     bank_accounts: [BANK],
     floor_plan: FLOOR_PLAN,
+    devices: { smart_door: true, smart_power: true },
   };
 
   return {
@@ -586,11 +640,505 @@ function seed(): Db {
   };
 }
 
-export let db: Db = seed();
+/* ---------- kost administrasi (tanpa pintu & listrik digital) ---------- */
+
+type RoomState = "paid" | "cash" | "due" | "late" | "pending" | "vacant" | "maint";
+
+interface AdminKostConfig {
+  name: string;
+  address: string;
+  bank: BankAccount;
+  floors: {
+    floor: number;
+    rooms: [code: string, type: string, price: number, state: RoomState][];
+    utility: string;
+    stairs: string;
+  }[];
+  tenants: [name: string, occupation: string][];
+  ticket?: { room: string; title: string; category: string; urgent?: boolean };
+}
+
+const DEC_DUE: Record<"paid" | "cash" | "due" | "late" | "pending", number> = {
+  paid: 5,
+  cash: 5,
+  due: 15,
+  late: 3,
+  pending: 10,
+};
+const HISTORY: [string, string][] = [
+  ["09", "September"],
+  ["10", "Oktober"],
+  ["11", "November"],
+];
+
+/** Kost administrasi: kamar, penghuni, kontrak, tagihan, pembayaran, kerusakan, pengeluaran. Tanpa perangkat. */
+function seedAdminKost(cfg: AdminKostConfig): Db {
+  const seq: Record<string, number> = {};
+  const number = (kind: "INV" | "KW", date: string) => {
+    const key = `${kind}-${date.slice(0, 7)}`;
+    seq[key] = (seq[key] ?? 0) + 1;
+    const [y, m] = date.split("-");
+    return `${kind}/${y}/${m}/${pad(seq[key], 4)}`;
+  };
+
+  const rooms: DbRoom[] = [];
+  const tenants: DbTenant[] = [];
+  const leases: DbLease[] = [];
+  const invoices: DbInvoice[] = [];
+  const payments: DbPayment[] = [];
+  let ti = 0;
+
+  for (const f of cfg.floors) {
+    for (const [code, type_name, monthly_price, state] of f.rooms) {
+      rooms.push({
+        id: `r${code}`,
+        code,
+        floor: f.floor,
+        type_name,
+        monthly_price,
+        status: state === "vacant" ? "vacant" : state === "maint" ? "maintenance" : "occupied",
+      });
+      if (state === "vacant" || state === "maint") continue;
+      const [name, occupation] = cfg.tenants[ti % cfg.tenants.length];
+      const tid = `t${code}`;
+      tenants.push({
+        id: tid,
+        name,
+        phone: `+62812${pad(3300 + ti, 4)}${pad((ti * 37) % 10000, 4)}`,
+        email: null,
+        occupation,
+        emergency_contact: "",
+      });
+      ti++;
+      const dueDay = DEC_DUE[state];
+      const lease: DbLease = {
+        id: `l${code}`,
+        room_code: code,
+        tenant_id: tid,
+        start_date: `2026-0${(ti % 5) + 1}-${pad(dueDay)}`,
+        end_date: null,
+        monthly_rent: monthly_price,
+        deposit: 500000,
+        due_day: dueDay,
+        status: "active",
+        charges: [],
+        hold: null,
+      };
+      leases.push(lease);
+
+      // Riwayat Sep–Nov: lunas
+      for (const [month, label] of HISTORY) {
+        const due = `2026-${month}-${pad(dueDay)}`;
+        const items: InvoiceItem[] = [
+          { id: newId("it"), kind: "rent", label: `Sewa kamar ${label}`, amount: monthly_price },
+        ];
+        const inv: DbInvoice = {
+          id: newId("i"),
+          number: number("INV", `2026-${month}-01`),
+          lease_id: lease.id,
+          period: `2026-${month}-01`,
+          issue_date: addDays(due, -7),
+          due_date: due,
+          items,
+          paid_amount: monthly_price,
+          status: "paid",
+          paid_at: due,
+          void_reason: null,
+        };
+        invoices.push(inv);
+        const cash = state === "cash";
+        payments.push({
+          id: newId("p"),
+          invoice_id: inv.id,
+          method: cash ? "cash" : "transfer",
+          amount: monthly_price,
+          paid_at: wib(due, "09:00"),
+          sender_bank: cash ? null : cfg.bank.bank,
+          sender_name: cash ? name : name.toUpperCase(),
+          status: "verified",
+          proof_url: null,
+          reject_reason: null,
+          receipt_number: number("KW", due),
+          verified_at: wib(due, "10:00"),
+          verified_by: "Lavinia",
+        });
+      }
+
+      // Desember
+      const due = `2026-12-${pad(dueDay)}`;
+      const items: InvoiceItem[] = [
+        { id: newId("it"), kind: "rent", label: "Sewa kamar Desember", amount: monthly_price },
+      ];
+      if (state === "late")
+        items.push({ id: newId("it"), kind: "late_fee", label: "Denda keterlambatan", amount: 70000 });
+      const totalDec = items.reduce((a, b) => a + b.amount, 0);
+      const paid = state === "paid" || state === "cash";
+      const inv: DbInvoice = {
+        id: `i${code}`,
+        number: number("INV", "2026-12-01"),
+        lease_id: lease.id,
+        period: "2026-12-01",
+        issue_date: addDays(due, -7),
+        due_date: due,
+        items,
+        paid_amount: paid ? totalDec : 0,
+        status: paid ? "paid" : "unpaid",
+        paid_at: paid ? due : null,
+        void_reason: null,
+      };
+      invoices.push(inv);
+      if (paid) {
+        payments.push({
+          id: newId("p"),
+          invoice_id: inv.id,
+          method: state === "cash" ? "cash" : "transfer",
+          amount: totalDec,
+          paid_at: wib(due, "11:20"),
+          sender_bank: state === "cash" ? null : cfg.bank.bank,
+          sender_name: state === "cash" ? name : name.toUpperCase(),
+          status: "verified",
+          proof_url: null,
+          reject_reason: null,
+          receipt_number: number("KW", due),
+          verified_at: wib(due, "12:00"),
+          verified_by: state === "cash" ? "Penjaga kost" : "Lavinia",
+        });
+      } else if (state === "pending") {
+        payments.push({
+          id: `p-${code}`,
+          invoice_id: inv.id,
+          method: "transfer",
+          amount: totalDec,
+          paid_at: wib(MOCK_TODAY, "07:48"),
+          sender_bank: cfg.bank.bank,
+          sender_name: name.toUpperCase(),
+          status: "pending",
+          proof_url: proofImage(name.toUpperCase(), formatRp(totalDec), cfg.bank.bank, "10 Des 2026 07:48"),
+          reject_reason: null,
+          receipt_number: null,
+          verified_at: null,
+          verified_by: null,
+        });
+      }
+    }
+  }
+
+  const floor_plan: FloorPlanFloor[] = cfg.floors.map((f) => {
+    const codes = f.rooms.map((r) => r[0]);
+    const bottom = codes.slice(3, 6);
+    return {
+      floor: f.floor,
+      top: codes.slice(0, 3),
+      bottom,
+      utility: bottom.length < 3 ? f.utility : "",
+      stairs: f.stairs,
+    };
+  });
+
+  const tickets: DbTicket[] = cfg.ticket
+    ? [
+        {
+          id: "k1",
+          room_code: cfg.ticket.room,
+          tenant_id: `t${cfg.ticket.room}`,
+          category: cfg.ticket.category,
+          title: cfg.ticket.title,
+          description: "",
+          priority: cfg.ticket.urgent ? "urgent" : "normal",
+          status: "new",
+          created_at: wib("2026-12-09", "19:40"),
+          comments: [],
+          cost: null,
+          cost_to: null,
+        },
+      ]
+    : [];
+
+  const E = (category: string, amount: number, date: string, note: string): DbExpense => ({
+    id: newId("e"),
+    category,
+    amount,
+    date,
+    note,
+  });
+  const expenses: DbExpense[] = [];
+  for (const m of ["09", "10", "11", "12"]) {
+    expenses.push(E("Kebersihan", 600000, `2026-${m}-01`, "Gaji kebersihan"));
+    expenses.push(E("Listrik PLN", 400000 + Number(m) * 10000, `2026-${m}-03`, "Token listrik area bersama"));
+    if (m !== "12") expenses.push(E("Air", 200000, `2026-${m}-10`, "Tagihan PDAM"));
+  }
+
+  const late = leases.filter((l) => DEC_DUE.late === l.due_day);
+  const activity: DbActivity[] = [
+    ...payments
+      .filter((p) => p.status === "pending")
+      .map((p) => ({
+        id: newId("ac"),
+        text: `${p.sender_name} mengirim bukti transfer ${formatRp(p.amount)}`,
+        at: p.paid_at,
+      })),
+    ...late.map((l) => ({
+      id: newId("ac"),
+      text: `Pengingat tagihan terkirim ke kamar ${l.room_code}`,
+      at: wib("2026-12-09", "08:00"),
+    })),
+  ];
+
+  return {
+    rooms,
+    tenants,
+    leases,
+    invoices,
+    payments,
+    // Kost tanpa listrik digital: baris power tetap ada (status "on") supaya bentuk data sama, tetapi UI menyembunyikannya.
+    power: rooms.map((r) => ({
+      room_code: r.code,
+      device_key: "",
+      desired: "on",
+      reported: "on",
+      online: true,
+      auto: false,
+      since: null,
+      last_seen_at: wib(MOCK_TODAY, "00:00"),
+    })),
+    powerEvents: [],
+    doors: [],
+    accessLogs: [],
+    tickets,
+    expenses,
+    activity,
+    settings: {
+      name: cfg.name,
+      address: cfg.address,
+      default_due_day: 5,
+      invoice_lead_days: 7,
+      grace_days: 3,
+      cutoff_enabled: false,
+      cutoff_time: "10:00",
+      late_fee: { mode: "per_day", amount: 10000, max: 100000 },
+      reminders_days: [-3, -1, 0, 1],
+      bank_accounts: [cfg.bank],
+      floor_plan,
+      devices: { smart_door: false, smart_power: false },
+    },
+    seq,
+  };
+}
+
+const formatRp = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
+
+/* ---------- daftar kost & pengguna web ---------- */
+
+export const PROPERTY_IDS = ["prop-1", "prop-2", "prop-3", "prop-4"] as const;
+
+function seedAll(): Record<string, Db> {
+  return {
+    "prop-1": seed(),
+    "prop-2": seedAdminKost({
+      name: "Kost Melati",
+      address: "Jl. Anggrek Cendrawasih 7, Palmerah",
+      bank: { bank: "BCA", number: "1234567891", holder: "Lavinia" },
+      floors: [
+        {
+          floor: 1,
+          rooms: [
+            ["A1", "Standar kipas", 950000, "paid"],
+            ["A2", "Standar kipas", 950000, "paid"],
+            ["A3", "Standar AC", 1100000, "late"],
+            ["A4", "Standar AC", 1100000, "cash"],
+            ["A5", "Standar kipas", 950000, "pending"],
+          ],
+          utility: "Kamar mandi bersama",
+          stairs: "Tangga ke lantai 2",
+        },
+        {
+          floor: 2,
+          rooms: [
+            ["B1", "Standar AC", 1100000, "paid"],
+            ["B2", "Standar AC", 1100000, "due"],
+            ["B3", "Standar kipas", 950000, "vacant"],
+            ["B4", "Standar AC", 1100000, "paid"],
+            ["B5", "Standar AC", 1100000, "paid"],
+          ],
+          utility: "Jemuran",
+          stairs: "Tangga turun",
+        },
+      ],
+      tenants: [
+        ["Andi Wijaya", "Mahasiswa"],
+        ["Putri Lestari", "Mahasiswi"],
+        ["Rizky Ramadhan", "Karyawan swasta"],
+        ["Maya Sari", "Kasir"],
+        ["Hendra Gunawan", "Ojek daring"],
+        ["Ayu Kartika", "Mahasiswi"],
+        ["Bima Prakoso", "Karyawan swasta"],
+        ["Citra Dewi", "Guru les"],
+      ],
+      ticket: { room: "A3", title: "Pintu lemari lepas", category: "Perabot" },
+    }),
+    "prop-3": seedAdminKost({
+      name: "Kost Kenanga",
+      address: "Jl. Kebon Jeruk Indah 21, Kebon Jeruk",
+      bank: { bank: "Mandiri", number: "1370012345678", holder: "Lavinia" },
+      floors: [
+        {
+          floor: 1,
+          rooms: [
+            ["01", "Standar AC", 1300000, "paid"],
+            ["02", "Standar AC", 1300000, "paid"],
+            ["03", "Besar, KM dalam", 1600000, "paid"],
+            ["04", "Standar AC", 1300000, "due"],
+            ["05", "Standar AC", 1300000, "paid"],
+            ["06", "Besar, KM dalam", 1600000, "late"],
+          ],
+          utility: "",
+          stairs: "Tangga ke lantai 2",
+        },
+        {
+          floor: 2,
+          rooms: [
+            ["07", "Standar AC", 1300000, "paid"],
+            ["08", "Standar AC", 1300000, "maint"],
+            ["09", "Standar AC", 1300000, "paid"],
+            ["10", "Standar AC", 1300000, "paid"],
+            ["11", "Standar AC", 1300000, "cash"],
+          ],
+          utility: "Dapur bersama",
+          stairs: "Tangga turun",
+        },
+      ],
+      tenants: [
+        ["Galih Saputra", "Karyawan bank"],
+        ["Intan Permata", "Perawat"],
+        ["Joko Santoso", "Karyawan swasta"],
+        ["Kirana Ayu", "Desainer"],
+        ["Lukman Hakim", "Programmer"],
+        ["Mega Utami", "Akuntan"],
+        ["Nanda Pratiwi", "Mahasiswi S2"],
+        ["Oki Firmansyah", "Karyawan swasta"],
+        ["Rara Anindya", "Apoteker"],
+      ],
+      ticket: { room: "06", title: "Air kamar mandi tidak mengalir", category: "Air", urgent: true },
+    }),
+    "prop-4": seedAdminKost({
+      name: "Kost Anggrek",
+      address: "Jl. Rawa Belong 3, Kemanggisan",
+      bank: { bank: "BRI", number: "034501000123456", holder: "Lavinia" },
+      floors: [
+        {
+          floor: 1,
+          rooms: [
+            ["1", "Standar kipas", 850000, "paid"],
+            ["2", "Standar kipas", 850000, "paid"],
+            ["3", "Standar kipas", 850000, "vacant"],
+            ["4", "Standar kipas", 850000, "pending"],
+            ["5", "Standar kipas", 850000, "late"],
+            ["6", "Standar kipas", 850000, "paid"],
+          ],
+          utility: "",
+          stairs: "Tangga ke dak jemuran",
+        },
+      ],
+      tenants: [
+        ["Satria Nugraha", "Mahasiswa"],
+        ["Tia Rahmawati", "Mahasiswi"],
+        ["Umar Faruq", "Mahasiswa"],
+        ["Vina Melati", "Mahasiswi"],
+        ["Wahyu Adi", "Mahasiswa"],
+      ],
+    }),
+  };
+}
+
+export let dbs: Record<string, Db> = seedAll();
+export let db: Db = dbs["prop-1"];
+let currentPropertyId = "prop-1";
+
+/** Pilih kost aktif untuk semua fungsi API dummy (backend nyata: header X-Property-Id). */
+export function selectDb(propertyId: string): void {
+  if (!dbs[propertyId]) return;
+  currentPropertyId = propertyId;
+  db = dbs[propertyId];
+}
+
+export function currentDbId(): string {
+  return currentPropertyId;
+}
+
+/** Jalankan fungsi dengan kost tertentu sebagai kost aktif sementara (untuk ringkasan semua kost). */
+export function withDb<T>(propertyId: string, fn: () => T): T {
+  const prev = currentPropertyId;
+  selectDb(propertyId);
+  try {
+    return fn();
+  } finally {
+    selectDb(prev);
+  }
+}
+
+/** Pengguna web: 1 admin (semua kost) + staf dengan izin per kost. Sandi semua "password". */
+export interface DbUser {
+  id: string;
+  name: string;
+  email: string;
+  role: "owner" | "staff";
+  property_id: string;
+  access: PropertyAccess[];
+}
+
+const ADMINISTRASI: Permission[] = [
+  "payments.verify",
+  "cash.record",
+  "invoices.manage",
+  "tenants.manage",
+  "rooms.manage",
+  "tickets.manage",
+];
+
+function seedUsers(): DbUser[] {
+  return [
+    {
+      id: "u-owner",
+      name: "Lavinia",
+      email: "owner@sikost.test",
+      role: "owner",
+      property_id: "prop-1",
+      access: [],
+    },
+    {
+      id: "u-staff",
+      name: "Pak Darto",
+      email: "staff@sikost.test",
+      role: "staff",
+      property_id: "prop-1",
+      access: [
+        { property_id: "prop-1", permissions: [...ADMINISTRASI, "door.unlock"] },
+        { property_id: "prop-2", permissions: [...ADMINISTRASI] },
+      ],
+    },
+    {
+      id: "u-sari",
+      name: "Sari",
+      email: "sari@sikost.test",
+      role: "staff",
+      property_id: "prop-3",
+      access: [
+        {
+          property_id: "prop-3",
+          permissions: ["payments.verify", "cash.record", "tenants.manage", "tickets.manage"],
+        },
+      ],
+    },
+  ];
+}
+
+export let users: DbUser[] = seedUsers();
 
 /** Kembalikan data dummy ke awal (dipakai test). */
 export function resetDb(): void {
-  db = seed();
+  dbs = seedAll();
+  users = seedUsers();
+  selectDb("prop-1");
 }
 
 export function nextNumber(kind: "INV" | "KW", isoDate: string): string {

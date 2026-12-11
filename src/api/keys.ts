@@ -39,4 +39,7 @@ export const keys = {
     report: (month: string) => ["finance", "report", month] as const,
   },
   settings: () => ["settings"] as const,
+  properties: () => ["properties"] as const,
+  portfolio: () => ["portfolio"] as const,
+  staff: () => ["staff"] as const,
 };

@@ -381,7 +381,40 @@
     padding: 1px 7px;
   }
 
-  /* Menu samping: ikon garis abu, aktif = kartu putih + garis biru di kiri */
+  /* Menu samping: panel navy yang menempel di kiri. Aktif = pil putih, tanpa gradasi atau glow. */
+  .side {
+    --side-ink: #ffffff;
+    --side-muted: rgba(255, 255, 255, 0.6);
+    --side-faint: rgba(255, 255, 255, 0.34);
+    --side-hover: rgba(255, 255, 255, 0.07);
+    --side-well: rgba(255, 255, 255, 0.06);
+    --side-line: rgba(255, 255, 255, 0.09);
+    background: var(--color-ink);
+    color: var(--side-ink);
+  }
+  .side-scroll {
+    scrollbar-width: none;
+  }
+  .side-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .side-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+    padding: 0 12px;
+    color: var(--side-faint);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .side-group::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--side-line);
+  }
   .side-link {
     position: relative;
     display: flex;
@@ -389,8 +422,8 @@
     gap: 12px;
     height: 40px;
     padding: 0 10px 0 12px;
-    border-radius: 10px;
-    color: var(--color-ink-2);
+    border-radius: 12px;
+    color: var(--side-muted);
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
@@ -399,20 +432,26 @@
       color 120ms;
   }
   .side-link:hover {
-    background: var(--color-wall);
-    color: var(--color-ink);
+    background: var(--side-hover);
+    color: var(--side-ink);
+  }
+  .side-link:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
   }
   .side-icon {
     flex: none;
-    color: var(--color-ink-2);
+    color: currentColor;
+    opacity: 0.85;
   }
   .side-link[aria-current="page"] {
-    background: var(--color-wall);
+    background: #fff;
     color: var(--color-ink);
     font-weight: 700;
   }
   .side-link[aria-current="page"] .side-icon {
-    color: var(--color-ink);
+    opacity: 1;
+    color: var(--color-carbon);
   }
   .side-count {
     min-width: 20px;
@@ -428,6 +467,24 @@
   }
   .side-count-urgent {
     background: var(--color-late);
+  }
+  .side-well {
+    background: var(--side-well);
+    border-radius: 16px;
+  }
+  /* Bilah kamar di pemilih kost: satu ruas per kamar terisi */
+  .room-bar {
+    display: flex;
+    gap: 3px;
+  }
+  .room-bar i {
+    flex: 1;
+    height: 5px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .room-bar i.is-paid {
+    background: #4fd1a1;
   }
   /* Tab bentuk pil (Bulan/Hari/Minggu di referensi) */
   .seg {
@@ -566,7 +623,11 @@
     color: var(--color-due-ink);
   }
   .tone-late {
-    background: repeating-linear-gradient(135deg, var(--color-late-soft) 0 9px, var(--color-late-hatch) 9px 11px);
+    background: repeating-linear-gradient(
+      135deg,
+      var(--color-late-soft) 0 9px,
+      var(--color-late-hatch) 9px 11px
+    );
     color: var(--color-late-ink);
   }
   .tone-pending {
@@ -581,7 +642,11 @@
     background: var(--color-wall);
   }
   .tone-maint {
-    background: repeating-linear-gradient(135deg, var(--color-maint-soft) 0 9px, var(--color-maint-hatch) 9px 11px);
+    background: repeating-linear-gradient(
+      135deg,
+      var(--color-maint-soft) 0 9px,
+      var(--color-maint-hatch) 9px 11px
+    );
     color: var(--color-maint-ink);
   }
   .room-name {

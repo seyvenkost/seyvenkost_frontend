@@ -14,13 +14,15 @@ interface FloorPlanProps {
   items: BoardItem[];
   selected: string | null;
   onSelect: (code: string) => void;
+  /** false di kost tanpa listrik digital. */
+  showPower?: boolean;
 }
 
 /**
  * Denah per lantai (docs/09 §6): dinding = celah grid 3px, lorong dengan garis putus,
  * kamar menghadap lorong, ruang bersama sebagai sel abu. Konfigurasi dari settings.floor_plan.
  */
-export function FloorPlan({ floors, items, selected, onSelect }: FloorPlanProps) {
+export function FloorPlan({ floors, items, selected, onSelect, showPower = true }: FloorPlanProps) {
   const byCode = new Map(items.map((i) => [i.code, i]));
   let order = 0;
   const tile = (code: string, doorSide: "top" | "bottom") => {
@@ -34,6 +36,7 @@ export function FloorPlan({ floors, items, selected, onSelect }: FloorPlanProps)
         selected={selected === code}
         onSelect={onSelect}
         order={order++}
+        showPower={showPower}
       />
     );
   };
@@ -65,7 +68,7 @@ export function FloorPlan({ floors, items, selected, onSelect }: FloorPlanProps)
   );
 }
 
-export function FloorLegend() {
+export function FloorLegend({ showPower = true }: { showPower?: boolean }) {
   return (
     <div className="flex flex-wrap gap-4 text-[13px] text-ink-2 min-[601px]:pl-[62px]" aria-label="Keterangan warna">
       <span className="flex items-center gap-1.5">
@@ -92,10 +95,12 @@ export function FloorLegend() {
         <i className="swatch tone-maint" />
         Perbaikan
       </span>
-      <span className="flex items-center gap-1.5">
-        <i className="offline-dot" />
-        Relay offline
-      </span>
+      {showPower ? (
+        <span className="flex items-center gap-1.5">
+          <i className="offline-dot" />
+          Relay offline
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -1,9 +1,19 @@
 import { Link, useSearchParams } from "react-router";
 import { FilePlus2, Search, X } from "lucide-react";
-import { ButtonLink, EmptyState, ErrorState, Input, LoadingBlock, PageHeader, StatusBadge, Tabs } from "@/components/ui";
+import {
+  ButtonLink,
+  EmptyState,
+  ErrorState,
+  Input,
+  LoadingBlock,
+  PageHeader,
+  StatusBadge,
+  Tabs,
+} from "@/components/ui";
 import { formatRupiah } from "@/lib/money";
 import { formatPeriod, formatShort } from "@/lib/date";
 import { invoiceBadge, outstanding } from "@/lib/status";
+import { useAccess } from "@/features/auth/PropertyProvider";
 import { useInvoices, type InvoiceTab } from "./api";
 
 const TABS: { id: InvoiceTab; label: string }[] = [
@@ -21,6 +31,7 @@ export function InvoicesPage() {
   const room = params.get("kamar") ?? undefined;
   const q = params.get("q") ?? "";
   const list = useInvoices({ tab, room, q });
+  const { can } = useAccess();
 
   const set = (k: string, v: string | null) => {
     const next = new URLSearchParams(params);
@@ -35,9 +46,11 @@ export function InvoicesPage() {
         title="Tagihan"
         description="Tagihan bulanan terbit otomatis dari kontrak. Tagihan manual untuk biaya di luar sewa."
         actions={
-          <ButtonLink to="/tagihan/baru" variant="primary">
-            <FilePlus2 size={16} aria-hidden /> Buat tagihan manual
-          </ButtonLink>
+          can("invoices.manage") ? (
+            <ButtonLink to="/tagihan/baru" variant="primary">
+              <FilePlus2 size={16} aria-hidden /> Buat tagihan manual
+            </ButtonLink>
+          ) : null
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -103,7 +116,9 @@ export function InvoicesPage() {
                   <td>{formatPeriod(i.period)}</td>
                   <td className="num">{formatShort(i.due_date)}</td>
                   <td className="num text-right">{formatRupiah(i.total)}</td>
-                  <td className="num text-right">{i.status === "void" ? "–" : formatRupiah(outstanding(i))}</td>
+                  <td className="num text-right">
+                    {i.status === "void" ? "–" : formatRupiah(outstanding(i))}
+                  </td>
                   <td>
                     <StatusBadge badge={invoiceBadge(i)} />
                   </td>

@@ -23,6 +23,7 @@ import { formatDateTime } from "@/lib/date";
 import { invoiceBadge, isOpenInvoice, outstanding, paymentBadge } from "@/lib/status";
 import { useSettings } from "@/features/board/api";
 import { CashDialog } from "@/features/board/components/CashDialog";
+import { useAccess } from "@/features/auth/PropertyProvider";
 import { useAddItem, useInvoiceDetail, useVoidInvoice } from "./api";
 
 export function InvoiceDetailPage() {
@@ -34,6 +35,7 @@ export function InvoiceDetailPage() {
   const [cash, setCash] = useState(false);
   const [add, setAdd] = useState(false);
   const [voiding, setVoiding] = useState(false);
+  const { can } = useAccess();
 
   if (detail.isError) return <ErrorState error={detail.error} onRetry={() => detail.refetch()} />;
   if (detail.isPending) return <LoadingBlock lines={8} />;
@@ -43,7 +45,10 @@ export function InvoiceDetailPage() {
 
   return (
     <>
-      <Link to="/tagihan" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-ink-2 hover:text-carbon">
+      <Link
+        to="/tagihan"
+        className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-ink-2 hover:text-carbon"
+      >
         <ArrowLeft size={16} aria-hidden /> Tagihan
       </Link>
       <PageHeader
@@ -57,15 +62,21 @@ export function InvoiceDetailPage() {
         actions={
           open ? (
             <>
-              <Button variant="primary" icon={<Wallet size={16} />} onClick={() => setCash(true)}>
-                Catat bayar tunai
-              </Button>
-              <Button icon={<Plus size={16} />} onClick={() => setAdd(true)}>
-                Tambah item
-              </Button>
-              <Button variant="text" icon={<Ban size={16} />} onClick={() => setVoiding(true)}>
-                Batalkan tagihan
-              </Button>
+              {can("cash.record") ? (
+                <Button variant="primary" icon={<Wallet size={16} />} onClick={() => setCash(true)}>
+                  Catat bayar tunai
+                </Button>
+              ) : null}
+              {can("invoices.manage") ? (
+                <>
+                  <Button icon={<Plus size={16} />} onClick={() => setAdd(true)}>
+                    Tambah item
+                  </Button>
+                  <Button variant="text" icon={<Ban size={16} />} onClick={() => setVoiding(true)}>
+                    Batalkan tagihan
+                  </Button>
+                </>
+              ) : null}
             </>
           ) : null
         }
@@ -88,10 +99,13 @@ export function InvoiceDetailPage() {
                   <div className="flex-1">
                     <p className="num font-semibold">{formatRupiah(p.amount)}</p>
                     <p className="text-[13px] text-ink-2">
-                      {p.method === "cash" ? "Tunai" : `Transfer ${p.sender_bank ?? ""}`} · {formatDateTime(p.paid_at)}
+                      {p.method === "cash" ? "Tunai" : `Transfer ${p.sender_bank ?? ""}`} ·{" "}
+                      {formatDateTime(p.paid_at)}
                       {p.receipt_number ? ` · ${p.receipt_number}` : ""}
                     </p>
-                    {p.reject_reason ? <p className="text-[13px] text-late-ink">Ditolak: {p.reject_reason}</p> : null}
+                    {p.reject_reason ? (
+                      <p className="text-[13px] text-late-ink">Ditolak: {p.reject_reason}</p>
+                    ) : null}
                   </div>
                   <StatusBadge badge={paymentBadge(p.status, p.method)} />
                 </li>
@@ -110,7 +124,13 @@ export function InvoiceDetailPage() {
         key={`cash-${cash}`}
         open={cash}
         onOpenChange={setCash}
-        invoice={{ id: inv.id, number: inv.number, room_code: inv.room_code, tenant_name: inv.tenant_name, outstanding: outstanding(inv) }}
+        invoice={{
+          id: inv.id,
+          number: inv.number,
+          room_code: inv.room_code,
+          tenant_name: inv.tenant_name,
+          outstanding: outstanding(inv),
+        }}
       />
       <AddItemDialog key={`add-${add}`} open={add} onOpenChange={setAdd} invoiceId={inv.id} />
       <ReasonDialog
@@ -130,7 +150,15 @@ export function InvoiceDetailPage() {
   );
 }
 
-function AddItemDialog({ open, onOpenChange, invoiceId }: { open: boolean; onOpenChange: (o: boolean) => void; invoiceId: string }) {
+function AddItemDialog({
+  open,
+  onOpenChange,
+  invoiceId,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  invoiceId: string;
+}) {
   const toast = useToast();
   const add = useAddItem();
   const [label, setLabel] = useState("");
@@ -156,7 +184,14 @@ function AddItemDialog({ open, onOpenChange, invoiceId }: { open: boolean; onOpe
     <Dialog open={open} onOpenChange={onOpenChange} title="Tambah item tagihan">
       <form onSubmit={submit} className="flex flex-col gap-3.5" noValidate>
         <Field label="Nama item" error={errors.label}>
-          {(p) => <Input {...p} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Contoh: Galon air" />}
+          {(p) => (
+            <Input
+              {...p}
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="Contoh: Galon air"
+            />
+          )}
         </Field>
         <Field label="Nominal" error={errors.amount}>
           {(p) => <MoneyInput {...p} value={amount} onChange={setAmount} />}

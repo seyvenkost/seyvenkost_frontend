@@ -29,11 +29,32 @@ import type {
   Ticket,
   TicketPriority,
   TicketStatus,
+  Permission,
+  PortfolioRow,
+  Property,
+  PropertyAccess,
+  StaffMember,
   User,
 } from "@/api/types";
 import { addDays, diffDays, formatDayShort, formatShort, jakartaDate, monthName, TZ } from "@/lib/date";
 import { formatRupiah } from "@/lib/money";
-import { db, MOCK_TODAY, newId, nextNumber, wib, type DbInvoice, type DbLease, type DbPayment } from "./db";
+import {
+  currentDbId,
+  db,
+  dbs,
+  MOCK_TODAY,
+  newId,
+  nextNumber,
+  PROPERTY_IDS,
+  selectDb,
+  users,
+  wib,
+  withDb,
+  type DbInvoice,
+  type DbLease,
+  type DbPayment,
+  type DbUser,
+} from "./db";
 
 /* ---------- util ---------- */
 
@@ -41,9 +62,12 @@ const delay = (ms = 220 + Math.random() * 200) => new Promise((r) => setTimeout(
 const clone = <T>(v: T): T => structuredClone(v);
 
 function nowHM(): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
-    new Date(),
-  );
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date());
 }
 const now = () => wib(MOCK_TODAY, nowHM());
 const today = () => MOCK_TODAY;
@@ -70,16 +94,20 @@ function notFound(what: string): never {
 /* ---------- turunan ---------- */
 
 const leaseById = (id: string) => db.leases.find((l) => l.id === id);
-const activeLeaseOfRoom = (code: string) => db.leases.find((l) => l.room_code === code && l.status === "active");
+const activeLeaseOfRoom = (code: string) =>
+  db.leases.find((l) => l.room_code === code && l.status === "active");
 const tenantById = (id: string) => db.tenants.find((t) => t.id === id);
 const powerOf = (code: string) => db.power.find((p) => p.room_code === code)!;
 const total = (i: DbInvoice) => i.items.reduce((a, b) => a + b.amount, 0);
 const remain = (i: DbInvoice) => total(i) - i.paid_amount;
 const isOpen = (i: DbInvoice) => i.status === "unpaid" || i.status === "partial";
 const daysLate = (i: DbInvoice) => (isOpen(i) ? Math.max(0, diffDays(today(), i.due_date)) : 0);
-const pendingOf = (invoiceId: string) => db.payments.find((p) => p.invoice_id === invoiceId && p.status === "pending");
+const pendingOf = (invoiceId: string) =>
+  db.payments.find((p) => p.invoice_id === invoiceId && p.status === "pending");
 const openInvoicesOf = (leaseId: string) =>
-  db.invoices.filter((i) => i.lease_id === leaseId && isOpen(i)).sort((a, b) => a.due_date.localeCompare(b.due_date));
+  db.invoices
+    .filter((i) => i.lease_id === leaseId && isOpen(i))
+    .sort((a, b) => a.due_date.localeCompare(b.due_date));
 const cutoffDate = (i: DbInvoice) => addDays(i.due_date, db.settings.grace_days + 1);
 const holdActive = (l: DbLease) => !!l.hold && l.hold.until_date >= today();
 
@@ -188,24 +216,135 @@ function applyVerifiedPayment(p: DbPayment, by: string) {
 
 /* ---------- auth ---------- */
 
-const OWNER: User = {
-  id: "u-owner",
-  name: "Lavinia",
-  email: "owner@sikost.test",
-  role: "owner",
-  property_id: "prop-1",
-};
-const STAFF: User = { id: "u-staff", name: "Pak Darto", email: "staff@sikost.test", role: "staff", property_id: "prop-1" };
+function toUser(u: DbUser): User {
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role,
+    property_id: u.property_id,
+    access: clone(u.access),
+  };
+}
 
 async function login(input: { identifier: string; password: string }): Promise<LoginResponse> {
   await delay();
   required({ identifier: input.identifier, password: input.password });
   const id = input.identifier.trim().toLowerCase();
-  const user = id === OWNER.email ? OWNER : id === STAFF.email ? STAFF : null;
+  const user = users.find((u) => u.email === id);
   if (!user || input.password !== "password") {
     throw new ApiError(401, "INVALID_CREDENTIALS", "Email atau kata sandi salah.");
   }
-  return { access_token: `mock-${user.role}`, expires_in: 900, user: clone(user) };
+  if (user.role === "staff" && !user.access.length) {
+    throw new ApiError(403, "NO_PROPERTY", "Akun ini belum ditugaskan ke kost mana pun. Hubungi admin.");
+  }
+  return { access_token: `mock-${user.role}`, expires_in: 900, user: toUser(user) };
+}
+
+/* ---------- kost (multi-properti) ---------- */
+
+function toProperty(id: string): Property {
+  const d = dbs[id];
+  return {
+    id,
+    name: d.settings.name,
+    address: d.settings.address,
+    devices: clone(d.settings.devices),
+    total_rooms: d.rooms.length,
+  };
+}
+
+async function listProperties(): Promise<Property[]> {
+  await delay(80);
+  return PROPERTY_IDS.map(toProperty);
+}
+
+/** Ringkasan semua kost untuk admin. */
+async function getPortfolio(): Promise<PortfolioRow[]> {
+  await delay();
+  return PROPERTY_IDS.map((id) => ({ property: toProperty(id), summary: withDb(id, computeSummary) }));
+}
+
+/* ---------- staf & izin ---------- */
+
+const ALL_PERMISSIONS: Permission[] = [
+  "payments.verify",
+  "cash.record",
+  "invoices.manage",
+  "tenants.manage",
+  "rooms.manage",
+  "tickets.manage",
+  "door.unlock",
+  "power.control",
+];
+
+function cleanAccess(access: PropertyAccess[]): PropertyAccess[] {
+  const seen = new Set<string>();
+  return access
+    .filter((a) => dbs[a.property_id] && !seen.has(a.property_id) && seen.add(a.property_id))
+    .map((a) => ({
+      property_id: a.property_id,
+      permissions: ALL_PERMISSIONS.filter((p) => a.permissions.includes(p)),
+    }));
+}
+
+const toStaff = (u: DbUser): StaffMember => ({
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  access: clone(u.access),
+});
+
+async function listStaff(): Promise<StaffMember[]> {
+  await delay();
+  return users.filter((u) => u.role === "staff").map(toStaff);
+}
+
+async function createStaff(input: {
+  name: string;
+  email: string;
+  access: PropertyAccess[];
+}): Promise<StaffMember> {
+  await delay();
+  required({ name: input.name, email: input.email });
+  const email = input.email.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Format email tidak valid.", {
+      email: "Contoh: nama@email.com",
+    });
+  }
+  if (users.some((u) => u.email === email)) {
+    throw new ApiError(409, "EMAIL_TAKEN", "Email ini sudah dipakai akun lain.", { email: "Sudah dipakai." });
+  }
+  const access = cleanAccess(input.access);
+  if (!access.length) throw new ApiError(400, "VALIDATION_ERROR", "Pilih minimal satu kost untuk staf ini.");
+  const u: DbUser = {
+    id: newId("u"),
+    name: input.name.trim(),
+    email,
+    role: "staff",
+    property_id: access[0].property_id,
+    access,
+  };
+  users.push(u);
+  return toStaff(u);
+}
+
+async function updateStaffAccess(id: string, access: PropertyAccess[]): Promise<StaffMember> {
+  await delay();
+  const u = users.find((x) => x.id === id && x.role === "staff");
+  if (!u) notFound("Staf");
+  u.access = cleanAccess(access);
+  if (u.access.length && !u.access.some((a) => a.property_id === u.property_id))
+    u.property_id = u.access[0].property_id;
+  return toStaff(u);
+}
+
+async function deleteStaff(id: string): Promise<void> {
+  await delay();
+  const i = users.findIndex((x) => x.id === id && x.role === "staff");
+  if (i < 0) notFound("Staf");
+  users.splice(i, 1);
 }
 
 /* ---------- dasbor ---------- */
@@ -269,6 +408,10 @@ function cutoffSoon() {
 
 async function getSummary(): Promise<DashboardSummary> {
   await delay();
+  return computeSummary();
+}
+
+function computeSummary(): DashboardSummary {
   const month = today().slice(0, 7);
   const active = db.leases.filter((l) => l.status === "active");
   const paidCount = active.filter((l) =>
@@ -276,18 +419,20 @@ async function getSummary(): Promise<DashboardSummary> {
   ).length;
   const open = db.invoices.filter(isOpen);
   const notes: string[] = [];
-  for (const p of db.power) {
-    if (p.desired === "off" && activeLeaseOfRoom(p.room_code) && p.since) {
-      notes.push(`Listrik kamar ${p.room_code} diputus sejak ${formatShort(jakartaDate(p.since))}.`);
+  if (db.settings.devices.smart_power) {
+    for (const p of db.power) {
+      if (p.desired === "off" && activeLeaseOfRoom(p.room_code) && p.since) {
+        notes.push(`Listrik kamar ${p.room_code} diputus sejak ${formatShort(jakartaDate(p.since))}.`);
+      }
     }
+    for (const i of cutoffSoon()) {
+      notes.push(
+        `Kamar ${leaseById(i.lease_id)!.room_code} akan diputus ${formatDayShort(cutoffDate(i))} pukul ${db.settings.cutoff_time} bila belum ada pembayaran.`,
+      );
+    }
+    if (!db.settings.cutoff_enabled) notes.push("Pemutusan listrik otomatis sedang nonaktif.");
+    else if (!notes.length) notes.push("Tidak ada pemutusan listrik yang dijadwalkan.");
   }
-  for (const i of cutoffSoon()) {
-    notes.push(
-      `Kamar ${leaseById(i.lease_id)!.room_code} akan diputus ${formatDayShort(cutoffDate(i))} pukul ${db.settings.cutoff_time} bila belum ada pembayaran.`,
-    );
-  }
-  if (!db.settings.cutoff_enabled) notes.push("Pemutusan listrik otomatis sedang nonaktif.");
-  else if (!notes.length) notes.push("Tidak ada pemutusan listrik yang dijadwalkan.");
   return {
     month,
     total_rooms: db.rooms.length,
@@ -319,9 +464,15 @@ async function getActions(): Promise<ActionItem[]> {
       ref_id: p.id,
     });
   }
-  for (const i of cutoffSoon()) {
+  const smartPower = db.settings.devices.smart_power;
+  for (const i of smartPower ? cutoffSoon() : []) {
     const l = leaseById(i.lease_id)!;
-    out.push({ kind: "cutoff_soon", room_code: l.room_code, text: `Listrik diputus ${formatDayShort(cutoffDate(i))}`, ref_id: l.id });
+    out.push({
+      kind: "cutoff_soon",
+      room_code: l.room_code,
+      text: `Listrik diputus ${formatDayShort(cutoffDate(i))}`,
+      ref_id: l.id,
+    });
   }
   for (const t of db.tickets.filter((x) => x.status === "new")) {
     out.push({
@@ -332,8 +483,13 @@ async function getActions(): Promise<ActionItem[]> {
     });
   }
   out.sort((a, b) => (a.kind === "ticket_urgent" && b.kind === "ticket_new" ? -1 : 0));
-  for (const p of db.power.filter((x) => !x.online)) {
-    out.push({ kind: "device_offline", room_code: p.room_code, text: "Relay tidak terhubung", ref_id: p.device_key });
+  for (const p of smartPower ? db.power.filter((x) => !x.online) : []) {
+    out.push({
+      kind: "device_offline",
+      room_code: p.room_code,
+      text: "Relay tidak terhubung",
+      ref_id: p.device_key,
+    });
   }
   return out;
 }
@@ -354,7 +510,9 @@ const TAB_FILTER: Record<InvoiceTab, (i: DbInvoice) => boolean> = {
   all: () => true,
 };
 
-async function listInvoices(params: { tab?: InvoiceTab; room?: string; q?: string; period?: string } = {}): Promise<{
+async function listInvoices(
+  params: { tab?: InvoiceTab; room?: string; q?: string; period?: string } = {},
+): Promise<{
   data: Invoice[];
   counts: Record<InvoiceTab, number>;
 }> {
@@ -383,10 +541,16 @@ async function getInvoice(id: string): Promise<{ invoice: Invoice; payments: Pay
   };
 }
 
-async function createInvoice(input: { lease_id: string; label: string; amount: number; due_date: string }): Promise<Invoice> {
+async function createInvoice(input: {
+  lease_id: string;
+  label: string;
+  amount: number;
+  due_date: string;
+}): Promise<Invoice> {
   await delay();
   required({ lease_id: input.lease_id, label: input.label, due_date: input.due_date });
-  if (!(input.amount > 0)) throw new ApiError(400, "VALIDATION_ERROR", "Nominal harus lebih dari 0.", { amount: "Isi nominal." });
+  if (!(input.amount > 0))
+    throw new ApiError(400, "VALIDATION_ERROR", "Nominal harus lebih dari 0.", { amount: "Isi nominal." });
   const l = leaseById(input.lease_id) ?? notFound("Kontrak");
   const inv: DbInvoice = {
     id: newId("i"),
@@ -409,7 +573,8 @@ async function createInvoice(input: { lease_id: string; label: string; amount: n
 async function addInvoiceItem(id: string, input: { label: string; amount: number }): Promise<Invoice> {
   await delay();
   required({ label: input.label });
-  if (!(input.amount > 0)) throw new ApiError(400, "VALIDATION_ERROR", "Nominal harus lebih dari 0.", { amount: "Isi nominal." });
+  if (!(input.amount > 0))
+    throw new ApiError(400, "VALIDATION_ERROR", "Nominal harus lebih dari 0.", { amount: "Isi nominal." });
   const i = db.invoices.find((x) => x.id === id) ?? notFound("Tagihan");
   if (!isOpen(i) && i.status !== "draft") {
     throw new ApiError(409, "INVOICE_ALREADY_PAID", "Item hanya bisa ditambah ke tagihan yang belum lunas.");
@@ -425,7 +590,11 @@ async function voidInvoice(id: string, input: { reason: string }): Promise<Invoi
   required({ reason: input.reason });
   const i = db.invoices.find((x) => x.id === id) ?? notFound("Tagihan");
   if (db.payments.some((p) => p.invoice_id === id && p.status === "verified")) {
-    throw new ApiError(409, "INVOICE_HAS_PAYMENTS", "Tagihan yang sudah punya pembayaran terverifikasi tidak bisa dibatalkan.");
+    throw new ApiError(
+      409,
+      "INVOICE_HAS_PAYMENTS",
+      "Tagihan yang sudah punya pembayaran terverifikasi tidak bisa dibatalkan.",
+    );
   }
   i.status = "void" as InvoiceStatus;
   i.void_reason = input.reason.trim();
@@ -441,10 +610,15 @@ async function voidInvoice(id: string, input: { reason: string }): Promise<Invoi
 
 async function listPayments(params: { status?: "pending" | "processed" } = {}): Promise<Payment[]> {
   await delay();
-  const list = db.payments.filter((p) => (params.status === "pending" ? p.status === "pending" : p.status !== "pending"));
-  const sorted = params.status === "pending"
-    ? list.sort((a, b) => a.paid_at.localeCompare(b.paid_at))
-    : list.sort((a, b) => (b.verified_at ?? b.paid_at).localeCompare(a.verified_at ?? a.paid_at)).slice(0, 8);
+  const list = db.payments.filter((p) =>
+    params.status === "pending" ? p.status === "pending" : p.status !== "pending",
+  );
+  const sorted =
+    params.status === "pending"
+      ? list.sort((a, b) => a.paid_at.localeCompare(b.paid_at))
+      : list
+          .sort((a, b) => (b.verified_at ?? b.paid_at).localeCompare(a.verified_at ?? a.paid_at))
+          .slice(0, 8);
   return sorted.map(toPayment);
 }
 
@@ -462,11 +636,17 @@ async function verifyPayment(id: string): Promise<Payment> {
   }
   const i = db.invoices.find((x) => x.id === p.invoice_id)!;
   if (p.amount > remain(i)) {
-    throw new ApiError(422, "AMOUNT_EXCEEDS_OUTSTANDING", `Nominal melebihi sisa tagihan ${formatRupiah(remain(i))}. Tolak bukti ini.`);
+    throw new ApiError(
+      422,
+      "AMOUNT_EXCEEDS_OUTSTANDING",
+      `Nominal melebihi sisa tagihan ${formatRupiah(remain(i))}. Tolak bukti ini.`,
+    );
   }
   applyVerifiedPayment(p, "Lavinia");
   const pay = toPayment(p);
-  log(`Pembayaran ${firstName(pay.tenant_name)} (${pay.room_code}) ${formatRupiah(p.amount)} diverifikasi, kwitansi ${p.receipt_number}`);
+  log(
+    `Pembayaran ${firstName(pay.tenant_name)} (${pay.room_code}) ${formatRupiah(p.amount)} diverifikasi, kwitansi ${p.receipt_number}`,
+  );
   return pay;
 }
 
@@ -474,7 +654,8 @@ async function rejectPayment(id: string, input: { reason: string }): Promise<Pay
   await delay();
   required({ reason: input.reason });
   const p = db.payments.find((x) => x.id === id) ?? notFound("Pembayaran");
-  if (p.status !== "pending") throw new ApiError(409, "PAYMENT_ALREADY_PROCESSED", "Pembayaran ini sudah diproses sebelumnya.");
+  if (p.status !== "pending")
+    throw new ApiError(409, "PAYMENT_ALREADY_PROCESSED", "Pembayaran ini sudah diproses sebelumnya.");
   p.status = "rejected";
   p.reject_reason = input.reason.trim();
   const pay = toPayment(p);
@@ -482,16 +663,27 @@ async function rejectPayment(id: string, input: { reason: string }): Promise<Pay
   return pay;
 }
 
-async function recordCash(input: { invoice_id: string; amount: number; received_by: string; note?: string }): Promise<Payment> {
+async function recordCash(input: {
+  invoice_id: string;
+  amount: number;
+  received_by: string;
+  note?: string;
+}): Promise<Payment> {
   await delay();
   required({ invoice_id: input.invoice_id, received_by: input.received_by });
   const i = db.invoices.find((x) => x.id === input.invoice_id) ?? notFound("Tagihan");
   if (!isOpen(i)) throw new ApiError(409, "INVOICE_ALREADY_PAID", "Tagihan ini sudah lunas.");
-  if (!(input.amount > 0)) throw new ApiError(400, "VALIDATION_ERROR", "Nominal harus lebih dari 0.", { amount: "Isi nominal." });
+  if (!(input.amount > 0))
+    throw new ApiError(400, "VALIDATION_ERROR", "Nominal harus lebih dari 0.", { amount: "Isi nominal." });
   if (input.amount > remain(i)) {
-    throw new ApiError(422, "AMOUNT_EXCEEDS_OUTSTANDING", `Nominal melebihi sisa tagihan ${formatRupiah(remain(i))}.`, {
-      amount: `Maksimal ${formatRupiah(remain(i))}`,
-    });
+    throw new ApiError(
+      422,
+      "AMOUNT_EXCEEDS_OUTSTANDING",
+      `Nominal melebihi sisa tagihan ${formatRupiah(remain(i))}.`,
+      {
+        amount: `Maksimal ${formatRupiah(remain(i))}`,
+      },
+    );
   }
   const l = leaseById(i.lease_id)!;
   const p: DbPayment = {
@@ -532,7 +724,9 @@ async function listTenants(params: { q?: string } = {}): Promise<Tenant[]> {
     .sort((a, b) => (a.active_lease?.room_code ?? "99").localeCompare(b.active_lease?.room_code ?? "99"));
 }
 
-async function getTenant(id: string): Promise<{ tenant: Tenant; invoices: Invoice[]; leases: Lease[]; tickets: Ticket[] }> {
+async function getTenant(
+  id: string,
+): Promise<{ tenant: Tenant; invoices: Invoice[]; leases: Lease[]; tickets: Ticket[] }> {
   await delay();
   if (!tenantById(id)) notFound("Penghuni");
   const leaseIds = db.leases.filter((l) => l.tenant_id === id).map((l) => l.id);
@@ -558,7 +752,9 @@ async function createTenant(input: {
   await delay();
   required({ name: input.name, phone: input.phone });
   if (!/^\+62\d{8,13}$/.test(input.phone.replace(/[\s-]/g, ""))) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Nomor HP tidak valid.", { phone: "Gunakan format +62 diikuti 8–13 angka." });
+    throw new ApiError(400, "VALIDATION_ERROR", "Nomor HP tidak valid.", {
+      phone: "Gunakan format +62 diikuti 8–13 angka.",
+    });
   }
   if (!input.consent) {
     throw new ApiError(400, "VALIDATION_ERROR", "Penghuni perlu menyetujui pemrosesan data.", {
@@ -592,14 +788,22 @@ async function createLease(input: CreateLeaseInput): Promise<{ lease: Lease; fir
   await delay();
   required({ room_code: input.room_code, tenant_id: input.tenant_id, start_date: input.start_date });
   if (input.due_day < 1 || input.due_day > 28) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Tanggal jatuh tempo harus 1–28.", { due_day: "Pilih tanggal 1–28." });
+    throw new ApiError(400, "VALIDATION_ERROR", "Tanggal jatuh tempo harus 1–28.", {
+      due_day: "Pilih tanggal 1–28.",
+    });
   }
   if (!(input.monthly_rent > 0)) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Isi harga sewa.", { monthly_rent: "Harga sewa harus lebih dari 0." });
+    throw new ApiError(400, "VALIDATION_ERROR", "Isi harga sewa.", {
+      monthly_rent: "Harga sewa harus lebih dari 0.",
+    });
   }
   const room = db.rooms.find((r) => r.code === input.room_code) ?? notFound("Kamar");
   if (activeLeaseOfRoom(room.code) || room.status !== "vacant") {
-    throw new ApiError(409, "LEASE_OVERLAP", `Kamar ${room.code} sudah punya kontrak aktif atau sedang diperbaiki.`);
+    throw new ApiError(
+      409,
+      "LEASE_OVERLAP",
+      `Kamar ${room.code} sudah punya kontrak aktif atau sedang diperbaiki.`,
+    );
   }
   if (db.leases.some((l) => l.tenant_id === input.tenant_id && l.status === "active")) {
     throw new ApiError(409, "TENANT_HAS_LEASE", "Penghuni ini sudah punya kontrak aktif.");
@@ -629,8 +833,15 @@ async function createLease(input: CreateLeaseInput): Promise<{ lease: Lease; fir
     due_date: input.start_date,
     items: [
       { id: newId("it"), kind: "rent", label: `Sewa kamar ${mName}`, amount: l.monthly_rent },
-      ...l.charges.map((c) => ({ id: newId("it"), kind: "fixed" as const, label: c.label, amount: c.amount })),
-      ...(l.deposit > 0 ? [{ id: newId("it"), kind: "other" as const, label: "Deposit", amount: l.deposit }] : []),
+      ...l.charges.map((c) => ({
+        id: newId("it"),
+        kind: "fixed" as const,
+        label: c.label,
+        amount: c.amount,
+      })),
+      ...(l.deposit > 0
+        ? [{ id: newId("it"), kind: "other" as const, label: "Deposit", amount: l.deposit }]
+        : []),
     ],
     paid_amount: 0,
     status: "unpaid",
@@ -643,7 +854,9 @@ async function createLease(input: CreateLeaseInput): Promise<{ lease: Lease; fir
   return { lease: toLease(l), first_invoice: toInvoice(inv) };
 }
 
-async function checkoutPreview(leaseId: string): Promise<{ deposit: number; obligations: number; refund: number }> {
+async function checkoutPreview(
+  leaseId: string,
+): Promise<{ deposit: number; obligations: number; refund: number }> {
   await delay(150);
   const l = leaseById(leaseId) ?? notFound("Kontrak");
   const obligations = openInvoicesOf(l.id).reduce((a, i) => a + remain(i), 0);
@@ -668,17 +881,24 @@ async function checkout(leaseId: string, input: { refund_amount: number; notes: 
   l.end_date = today();
   db.rooms.find((r) => r.code === l.room_code)!.status = "vacant";
   setPower(l.room_code, "off", "Check-out", "Sistem");
-  log(`Check-out kamar ${l.room_code}: ${tenantById(l.tenant_id)!.name}. Deposit kembali ${formatRupiah(input.refund_amount)}`);
+  log(
+    `Check-out kamar ${l.room_code}: ${tenantById(l.tenant_id)!.name}. Deposit kembali ${formatRupiah(input.refund_amount)}`,
+  );
   return toLease(l);
 }
 
-async function setPowerHold(leaseId: string, input: { until_date: string; reason: string } | null): Promise<void> {
+async function setPowerHold(
+  leaseId: string,
+  input: { until_date: string; reason: string } | null,
+): Promise<void> {
   await delay();
   const l = leaseById(leaseId) ?? notFound("Kontrak");
   if (input) {
     required({ until_date: input.until_date, reason: input.reason });
     if (input.until_date < today()) {
-      throw new ApiError(400, "VALIDATION_ERROR", "Tanggal penundaan sudah lewat.", { until_date: "Pilih hari ini atau setelahnya." });
+      throw new ApiError(400, "VALIDATION_ERROR", "Tanggal penundaan sudah lewat.", {
+        until_date: "Pilih hari ini atau setelahnya.",
+      });
     }
     l.hold = { until_date: input.until_date, reason: input.reason.trim() };
     log(`Pemutusan kamar ${l.room_code} ditunda sampai ${formatShort(input.until_date)}: ${l.hold.reason}`);
@@ -708,16 +928,23 @@ async function listRooms(): Promise<Room[]> {
   return db.rooms.map((r) => toRoom(r.code));
 }
 
-async function updateRoom(code: string, input: { status?: RoomStatus; monthly_price?: number; type_name?: string }): Promise<Room> {
+async function updateRoom(
+  code: string,
+  input: { status?: RoomStatus; monthly_price?: number; type_name?: string },
+): Promise<Room> {
   await delay();
   const r = db.rooms.find((x) => x.code === code) ?? notFound("Kamar");
   if (input.status) {
-    if (activeLeaseOfRoom(code)) throw new ApiError(409, "ROOM_OCCUPIED", `Kamar ${code} masih ditempati. Lakukan check-out dulu.`);
+    if (activeLeaseOfRoom(code))
+      throw new ApiError(409, "ROOM_OCCUPIED", `Kamar ${code} masih ditempati. Lakukan check-out dulu.`);
     r.status = input.status;
     log(input.status === "maintenance" ? `Kamar ${code} ditandai perbaikan` : `Kamar ${code} siap ditempati`);
   }
   if (input.monthly_price !== undefined) {
-    if (!(input.monthly_price > 0)) throw new ApiError(400, "VALIDATION_ERROR", "Harga harus lebih dari 0.", { monthly_price: "Isi harga." });
+    if (!(input.monthly_price > 0))
+      throw new ApiError(400, "VALIDATION_ERROR", "Harga harus lebih dari 0.", {
+        monthly_price: "Isi harga.",
+      });
     r.monthly_price = input.monthly_price;
   }
   if (input.type_name?.trim()) r.type_name = input.type_name.trim();
@@ -740,12 +967,17 @@ async function listPowerDevices(): Promise<PowerDevice[]> {
   }));
 }
 
-async function powerCommand(roomCode: string, input: { state: "on" | "off"; reason: string }): Promise<{ queued: boolean }> {
+async function powerCommand(
+  roomCode: string,
+  input: { state: "on" | "off"; reason: string },
+): Promise<{ queued: boolean }> {
   await delay();
   required({ reason: input.reason });
   const p = powerOf(roomCode);
   setPower(roomCode, input.state, input.reason.trim(), "Lavinia");
-  log(`Listrik kamar ${roomCode} ${input.state === "off" ? "diputus" : "dinyalakan"} manual: ${input.reason.trim()}`);
+  log(
+    `Listrik kamar ${roomCode} ${input.state === "off" ? "diputus" : "dinyalakan"} manual: ${input.reason.trim()}`,
+  );
   return { queued: !p.online };
 }
 
@@ -753,7 +985,11 @@ async function resendPowerCommand(roomCode: string): Promise<{ queued: boolean }
   await delay();
   const p = powerOf(roomCode);
   if (!p.online) {
-    throw new ApiError(502, "DEVICE_OFFLINE", `Relay kamar ${roomCode} tidak merespons. Listrik belum berubah. Periksa daya perangkat, lalu coba lagi.`);
+    throw new ApiError(
+      502,
+      "DEVICE_OFFLINE",
+      `Relay kamar ${roomCode} tidak merespons. Listrik belum berubah. Periksa daya perangkat, lalu coba lagi.`,
+    );
   }
   p.reported = p.desired;
   p.last_seen_at = now();
@@ -782,14 +1018,36 @@ async function unlockDoor(id: string): Promise<void> {
   await delay(500);
   const d = db.doors.find((x) => x.id === id) ?? notFound("Pintu");
   if (!d.online) {
-    db.accessLogs.unshift({ id: newId("a"), door_id: d.id, actor_name: "Lavinia", method: "app", success: false, source: "sikost", occurred_at: now() });
-    throw new ApiError(502, "DEVICE_OFFLINE", `Kunci ${d.name.toLowerCase()} sedang offline. Periksa gateway/WiFi kunci, lalu coba lagi.`);
+    db.accessLogs.unshift({
+      id: newId("a"),
+      door_id: d.id,
+      actor_name: "Lavinia",
+      method: "app",
+      success: false,
+      source: "sikost",
+      occurred_at: now(),
+    });
+    throw new ApiError(
+      502,
+      "DEVICE_OFFLINE",
+      `Kunci ${d.name.toLowerCase()} sedang offline. Periksa gateway/WiFi kunci, lalu coba lagi.`,
+    );
   }
-  db.accessLogs.unshift({ id: newId("a"), door_id: d.id, actor_name: "Lavinia", method: "app", success: true, source: "sikost", occurred_at: now() });
+  db.accessLogs.unshift({
+    id: newId("a"),
+    door_id: d.id,
+    actor_name: "Lavinia",
+    method: "app",
+    success: true,
+    source: "sikost",
+    occurred_at: now(),
+  });
   log(`${d.name} dibuka dari web admin`);
 }
 
-async function listAccessLogs(params: { door_id?: string; room?: string; limit?: number } = {}): Promise<AccessLog[]> {
+async function listAccessLogs(
+  params: { door_id?: string; room?: string; limit?: number } = {},
+): Promise<AccessLog[]> {
   await delay(150);
   const doorIds = params.room ? db.doors.filter((d) => d.room_code === params.room).map((d) => d.id) : null;
   return db.accessLogs
@@ -817,7 +1075,13 @@ async function listTickets(): Promise<Ticket[]> {
   return db.tickets.map(toTicket).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-async function createTicket(input: { room_code: string; category: string; title: string; description?: string; priority: TicketPriority }): Promise<Ticket> {
+async function createTicket(input: {
+  room_code: string;
+  category: string;
+  title: string;
+  description?: string;
+  priority: TicketPriority;
+}): Promise<Ticket> {
   await delay();
   required({ room_code: input.room_code, title: input.title, category: input.category });
   const l = activeLeaseOfRoom(input.room_code);
@@ -847,17 +1111,30 @@ async function updateTicket(
   await delay();
   const t = db.tickets.find((x) => x.id === id) ?? notFound("Laporan");
   t.status = input.status;
-  if (input.comment?.trim()) t.comments.push({ id: newId("c"), author: "Lavinia", body: input.comment.trim(), created_at: now() });
+  if (input.comment?.trim())
+    t.comments.push({ id: newId("c"), author: "Lavinia", body: input.comment.trim(), created_at: now() });
   if (input.status === "done" && input.cost && input.cost > 0) {
     t.cost = input.cost;
     t.cost_to = input.cost_to ?? "property";
     if (t.cost_to === "property") {
-      db.expenses.push({ id: newId("e"), category: "Perbaikan", amount: input.cost, date: today(), note: `${t.title} (kamar ${t.room_code})` });
+      db.expenses.push({
+        id: newId("e"),
+        category: "Perbaikan",
+        amount: input.cost,
+        date: today(),
+        note: `${t.title} (kamar ${t.room_code})`,
+      });
     } else {
       const l = activeLeaseOfRoom(t.room_code);
       if (l) {
         const inv = openInvoicesOf(l.id)[0];
-        if (inv) inv.items.push({ id: newId("it"), kind: "other", label: `Perbaikan: ${t.title}`, amount: input.cost });
+        if (inv)
+          inv.items.push({
+            id: newId("it"),
+            kind: "other",
+            label: `Perbaikan: ${t.title}`,
+            amount: input.cost,
+          });
         else
           db.invoices.push({
             id: newId("i"),
@@ -875,7 +1152,9 @@ async function updateTicket(
       }
     }
   }
-  const label = { new: "dibuka lagi", in_progress: "mulai dikerjakan", done: "selesai", rejected: "ditolak" }[input.status];
+  const label = { new: "dibuka lagi", in_progress: "mulai dikerjakan", done: "selesai", rejected: "ditolak" }[
+    input.status
+  ];
   log(`Laporan kamar ${t.room_code} ${label}: ${t.title}`);
   return toTicket(t);
 }
@@ -884,14 +1163,28 @@ async function updateTicket(
 
 async function listExpenses(month: string): Promise<Expense[]> {
   await delay();
-  return clone(db.expenses.filter((e) => e.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date)));
+  return clone(
+    db.expenses.filter((e) => e.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date)),
+  );
 }
 
-async function createExpense(input: { category: string; amount: number; date: string; note?: string }): Promise<Expense> {
+async function createExpense(input: {
+  category: string;
+  amount: number;
+  date: string;
+  note?: string;
+}): Promise<Expense> {
   await delay();
   required({ category: input.category, date: input.date });
-  if (!(input.amount > 0)) throw new ApiError(400, "VALIDATION_ERROR", "Nominal harus lebih dari 0.", { amount: "Isi nominal." });
-  const e = { id: newId("e"), category: input.category, amount: input.amount, date: input.date, note: input.note?.trim() ?? "" };
+  if (!(input.amount > 0))
+    throw new ApiError(400, "VALIDATION_ERROR", "Nominal harus lebih dari 0.", { amount: "Isi nominal." });
+  const e = {
+    id: newId("e"),
+    category: input.category,
+    amount: input.amount,
+    date: input.date,
+    note: input.note?.trim() ?? "",
+  };
   db.expenses.push(e);
   log(`Pengeluaran ${e.category} ${formatRupiah(e.amount)} dicatat`);
   return clone(e);
@@ -911,9 +1204,11 @@ async function getMonthlyReport(month: string): Promise<MonthlyReport> {
     db.payments
       .filter((p) => p.status === "verified" && p.verified_at && jakartaDate(p.verified_at).startsWith(m))
       .reduce((a, p) => a + p.amount, 0);
-  const expenseOf = (m: string) => db.expenses.filter((e) => e.date.startsWith(m)).reduce((a, e) => a + e.amount, 0);
+  const expenseOf = (m: string) =>
+    db.expenses.filter((e) => e.date.startsWith(m)).reduce((a, e) => a + e.amount, 0);
   const cats: Record<string, number> = {};
-  for (const e of db.expenses.filter((x) => x.date.startsWith(month))) cats[e.category] = (cats[e.category] ?? 0) + e.amount;
+  for (const e of db.expenses.filter((x) => x.date.startsWith(month)))
+    cats[e.category] = (cats[e.category] ?? 0) + e.amount;
   const history: MonthlyReport["history"] = [];
   const [y, m] = month.split("-").map(Number);
   for (let k = 11; k >= 0; k--) {
@@ -938,7 +1233,10 @@ async function getMonthlyReport(month: string): Promise<MonthlyReport> {
 
 async function listReceivables(): Promise<Invoice[]> {
   await delay();
-  return db.invoices.filter(isOpen).map(toInvoice).sort((a, b) => b.days_overdue - a.days_overdue);
+  return db.invoices
+    .filter(isOpen)
+    .map(toInvoice)
+    .sort((a, b) => b.days_overdue - a.days_overdue);
 }
 
 /* ---------- pengaturan ---------- */
@@ -960,11 +1258,16 @@ function cutoffPreviewFor(s: Pick<Settings, "cutoff_enabled" | "grace_days" | "c
     .sort((a, b) => a.d.localeCompare(b.d));
   if (!list.length) return "Dengan pengaturan ini, tidak ada kamar yang akan diputus dalam 7 hari ke depan.";
   return `Dengan pengaturan ini: ${list
-    .map((x) => `kamar ${x.l.room_code} diputus ${formatDayShort(x.d)}${holdActive(x.l) ? " (sedang ditunda)" : ""}`)
+    .map(
+      (x) =>
+        `kamar ${x.l.room_code} diputus ${formatDayShort(x.d)}${holdActive(x.l) ? " (sedang ditunda)" : ""}`,
+    )
     .join(", ")} pukul ${s.cutoff_time} bila belum bayar.`;
 }
 
-async function previewCutoff(s: Pick<Settings, "cutoff_enabled" | "grace_days" | "cutoff_time">): Promise<string> {
+async function previewCutoff(
+  s: Pick<Settings, "cutoff_enabled" | "grace_days" | "cutoff_time">,
+): Promise<string> {
   await delay(100);
   return cutoffPreviewFor(s);
 }
@@ -972,9 +1275,14 @@ async function previewCutoff(s: Pick<Settings, "cutoff_enabled" | "grace_days" |
 async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   await delay();
   if (patch.grace_days !== undefined && (patch.grace_days < 0 || patch.grace_days > 30)) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Masa tenggang harus 0–30 hari.", { grace_days: "Isi 0–30." });
+    throw new ApiError(400, "VALIDATION_ERROR", "Masa tenggang harus 0–30 hari.", {
+      grace_days: "Isi 0–30.",
+    });
   }
-  if (patch.invoice_lead_days !== undefined && (patch.invoice_lead_days < 1 || patch.invoice_lead_days > 20)) {
+  if (
+    patch.invoice_lead_days !== undefined &&
+    (patch.invoice_lead_days < 1 || patch.invoice_lead_days > 20)
+  ) {
     throw new ApiError(400, "VALIDATION_ERROR", "Tagihan terbit harus 1–20 hari sebelum jatuh tempo.", {
       invoice_lead_days: "Isi 1–20.",
     });
@@ -983,12 +1291,23 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
     throw new ApiError(400, "VALIDATION_ERROR", "Nama kost wajib diisi.", { name: "Wajib diisi." });
   }
   Object.assign(db.settings, clone(patch));
+  // Tanpa listrik digital, pemutusan otomatis tidak mungkin berjalan.
+  if (!db.settings.devices.smart_power) db.settings.cutoff_enabled = false;
   log("Pengaturan diperbarui");
   return clone(db.settings);
 }
 
 export const mockApi = {
   login,
+  listProperties,
+  /** Kost aktif untuk panggilan berikutnya. Backend nyata: kirim header X-Property-Id. */
+  selectProperty: (id: string) => selectDb(id),
+  currentProperty: () => currentDbId(),
+  getPortfolio,
+  listStaff,
+  createStaff,
+  updateStaffAccess,
+  deleteStaff,
   getBoard,
   getSummary,
   getActions,

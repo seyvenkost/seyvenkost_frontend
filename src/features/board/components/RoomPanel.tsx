@@ -7,6 +7,7 @@ import { errorMessage } from "@/api/errors";
 import { formatRupiah } from "@/lib/money";
 import { formatShort } from "@/lib/date";
 import { roomStatusText, roomTone, TONE_LABEL } from "@/lib/status";
+import { useAccess } from "@/features/auth/PropertyProvider";
 import { useInvoice, useUnlockDoor, useUpdateRoom } from "../api";
 import { CashDialog } from "./CashDialog";
 import { HoldDialog } from "./HoldDialog";
@@ -38,7 +39,13 @@ export function RoomPanel({ item, today, property, onClose }: RoomPanelProps) {
             {item.tenant ? ` · ${roomStatusText(item)}` : ""}
           </p>
         </div>
-        <Button variant="text" size="sm" aria-label="Tutup panel kamar" onClick={onClose} icon={<X size={18} />} />
+        <Button
+          variant="text"
+          size="sm"
+          aria-label="Tutup panel kamar"
+          onClick={onClose}
+          icon={<X size={18} />}
+        />
       </header>
       {item.tenant && item.lease_id ? (
         <OccupiedBody item={item} today={today} property={property} />
@@ -51,12 +58,15 @@ export function RoomPanel({ item, today, property, onClose }: RoomPanelProps) {
 
 function VacantBody({ item }: { item: BoardItem }) {
   const toast = useToast();
+  const { can } = useAccess();
   const update = useUpdateRoom();
   const maint = item.room_status === "maintenance";
   async function toggle() {
     try {
       await update.mutateAsync({ code: item.code, status: maint ? "vacant" : "maintenance" });
-      toast.success(maint ? `Kamar ${item.code} ditandai siap huni` : `Kamar ${item.code} ditandai perbaikan`);
+      toast.success(
+        maint ? `Kamar ${item.code} ditandai siap huni` : `Kamar ${item.code} ditandai perbaikan`,
+      );
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -69,21 +79,33 @@ function VacantBody({ item }: { item: BoardItem }) {
           : "Kamar kosong dan siap huni. Buat kontrak untuk penghuni baru, tagihan pertama terbit otomatis."}
       </p>
       <div className="flex flex-wrap gap-2">
-        {!maint ? (
+        {!maint && can("tenants.manage") ? (
           <ButtonLink to={`/kontrak/baru?kamar=${item.code}`} variant="primary">
             Buat kontrak
           </ButtonLink>
         ) : null}
-        <Button onClick={toggle} loading={update.isPending} icon={<Hammer size={16} />}>
-          {maint ? "Tandai siap huni" : "Tandai perbaikan"}
-        </Button>
+        {can("rooms.manage") ? (
+          <Button onClick={toggle} loading={update.isPending} icon={<Hammer size={16} />}>
+            {maint ? "Tandai siap huni" : "Tandai perbaikan"}
+          </Button>
+        ) : null}
       </div>
     </>
   );
 }
 
-function OccupiedBody({ item, today, property }: { item: BoardItem; today: string; property?: RoomPanelProps["property"] }) {
+function OccupiedBody({
+  item,
+  today,
+  property,
+}: {
+  item: BoardItem;
+  today: string;
+  property?: RoomPanelProps["property"];
+}) {
   const toast = useToast();
+  const { can, has } = useAccess();
+  const smartPower = has("smart_power");
   const inv = useInvoice(item.invoice?.id);
   const unlock = useUnlockDoor();
   const [cashOpen, setCashOpen] = useState(false);
@@ -122,13 +144,15 @@ function OccupiedBody({ item, today, property }: { item: BoardItem; today: strin
       {item.has_pending_payment ? (
         <div className="note flex items-center justify-between gap-3">
           <span>Penghuni sudah mengirim bukti transfer. Cek dulu sebelum menagih.</span>
-          <ButtonLink to={`/pembayaran?id=${item.pending_payment_id ?? ""}`} variant="primary" size="sm">
-            Cek bukti
-          </ButtonLink>
+          {can("payments.verify") ? (
+            <ButtonLink to={`/pembayaran?id=${item.pending_payment_id ?? ""}`} variant="primary" size="sm">
+              Cek bukti
+            </ButtonLink>
+          ) : null}
         </div>
       ) : null}
 
-      {item.power_hold ? (
+      {smartPower && item.power_hold ? (
         <p className="note flex items-center gap-2">
           <Clock size={16} aria-hidden />
           Pemutusan ditunda sampai {formatShort(item.power_hold.until_date)}: {item.power_hold.reason}
@@ -137,10 +161,12 @@ function OccupiedBody({ item, today, property }: { item: BoardItem; today: strin
 
       {item.invoice && item.invoice.outstanding > 0 ? (
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" icon={<Wallet size={16} />} onClick={() => setCashOpen(true)}>
-            Catat bayar tunai
-          </Button>
-          {item.invoice.cutoff_date || item.invoice.is_overdue ? (
+          {can("cash.record") ? (
+            <Button variant="primary" icon={<Wallet size={16} />} onClick={() => setCashOpen(true)}>
+              Catat bayar tunai
+            </Button>
+          ) : null}
+          {can("power.control") && (item.invoice.cutoff_date || item.invoice.is_overdue) ? (
             <Button icon={<Clock size={16} />} onClick={() => setHoldOpen(true)}>
               Tunda pemutusan
             </Button>
@@ -152,48 +178,56 @@ function OccupiedBody({ item, today, property }: { item: BoardItem; today: strin
         </ButtonLink>
       ) : null}
 
-      <PowerMeter
-        desired={item.power.desired}
-        online={item.power.online}
-        since={item.power.since}
-        note={
-          item.invoice?.cutoff_date && !powerOff
-            ? `Diputus otomatis ${formatShort(item.invoice.cutoff_date)} bila belum dibayar.`
-            : undefined
-        }
-        action={
-          <Button
-            size="sm"
-            variant={powerOff ? "primary" : "danger"}
-            icon={powerOff ? <Zap size={15} /> : <ZapOff size={15} />}
-            onClick={() => setPowerOpen(true)}
-          >
-            {powerOff ? "Nyalakan listrik" : "Putus listrik"}
-          </Button>
-        }
-      />
+      {smartPower ? (
+        <PowerMeter
+          desired={item.power.desired}
+          online={item.power.online}
+          since={item.power.since}
+          note={
+            item.invoice?.cutoff_date && !powerOff
+              ? `Diputus otomatis ${formatShort(item.invoice.cutoff_date)} bila belum dibayar.`
+              : undefined
+          }
+          action={
+            can("power.control") ? (
+              <Button
+                size="sm"
+                variant={powerOff ? "primary" : "danger"}
+                icon={powerOff ? <Zap size={15} /> : <ZapOff size={15} />}
+                onClick={() => setPowerOpen(true)}
+              >
+                {powerOff ? "Nyalakan listrik" : "Putus listrik"}
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : null}
 
-      {item.door ? (
+      {has("smart_door") && item.door ? (
         <div className="flex items-center justify-between gap-3 border-t border-rule pt-3">
           <span className="text-[13px] text-ink-2">
             Pintu kamar {item.door.online ? "terhubung" : "tidak terhubung"}
           </span>
-          <Button
-            size="sm"
-            icon={<DoorOpen size={15} />}
-            onClick={openDoor}
-            loading={unlock.isPending}
-            disabled={!item.door.online}
-          >
-            Buka pintu
-          </Button>
+          {can("door.unlock") ? (
+            <Button
+              size="sm"
+              icon={<DoorOpen size={15} />}
+              onClick={openDoor}
+              loading={unlock.isPending}
+              disabled={!item.door.online}
+            >
+              Buka pintu
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
       <div className="flex flex-wrap gap-4 border-t border-rule pt-3 text-sm font-semibold">
-        <Link className="text-carbon hover:underline" to={`/penghuni/${item.tenant!.id}`}>
-          Lihat penghuni
-        </Link>
+        {can("tenants.manage") ? (
+          <Link className="text-carbon hover:underline" to={`/penghuni/${item.tenant!.id}`}>
+            Lihat penghuni
+          </Link>
+        ) : null}
         <Link className="text-carbon hover:underline" to={`/tagihan?kamar=${item.code}&tab=all`}>
           Riwayat tagihan
         </Link>
