@@ -513,51 +513,80 @@
       radial-gradient(30% 30% at 74% 62%, rgb(185 222 255 / 38%), transparent 70%);
     animation: lp-drift 22s ease-in-out infinite alternate;
   }
-  /* Form & tombol halaman masuk (gaya halaman depan) */
-  .lp-pill-primary {
-    background: linear-gradient(180deg, #63aaf0, #3b7fd0);
-    color: #fff;
-    box-shadow: 0 12px 24px -12px rgb(59 127 208 / 60%);
-  }
-  .lp-pill-primary:hover {
-    box-shadow: 0 16px 28px -12px rgb(59 127 208 / 70%);
-  }
-  .lp-pill-primary:disabled {
-    opacity: 0.7;
-    transform: none;
-    cursor: progress;
-  }
+  /* Halaman masuk: form sederhana + panel denah di atas kertas kotak-kotak */
   .lp-label {
     display: block;
-    margin-bottom: 7px;
+    margin-bottom: 6px;
     color: #0f1e33;
     font-size: 13.5px;
     font-weight: 600;
   }
   .lp-input {
     width: 100%;
-    height: 50px;
-    padding: 0 16px;
-    border: 1.5px solid #dbe6f2;
-    border-radius: 14px;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid #d5dfea;
+    border-radius: 10px;
     background: #fff;
     color: #0f1e33;
     font-size: 15px;
     transition:
-      border-color 160ms,
-      box-shadow 160ms;
+      border-color 150ms,
+      box-shadow 150ms;
   }
   .lp-input:hover {
-    border-color: #c4d6ea;
+    border-color: #b9c9db;
   }
   .lp-input:focus {
     outline: none;
-    border-color: #4f97e2;
-    box-shadow: 0 0 0 4px rgb(79 151 226 / 15%);
+    border-color: #2f6fc0;
+    box-shadow: 0 0 0 3px rgb(47 111 192 / 14%);
   }
-  .lp-grow {
-    animation: lp-grow 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: var(--d, 0ms);
+  .login-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 46px;
+    border: 0;
+    border-radius: 10px;
+    background: #2f6fc0;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms;
+  }
+  .login-btn:hover {
+    background: #285fa6;
+  }
+  .login-btn:active {
+    background: #234f8a;
+  }
+  .login-btn:disabled {
+    opacity: 0.75;
+    cursor: progress;
+  }
+  .login-grid {
+    background-color: #f3f7fc;
+    background-image:
+      linear-gradient(rgb(47 111 192 / 7%) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(47 111 192 / 7%) 1px, transparent 1px);
+    background-size: 24px 24px;
+    box-shadow: inset 0 0 0 1px #e3ebf4;
+  }
+  .login-enter {
+    animation: login-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .plan-room {
+    animation: plan-room 0.7s ease-out both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .login-enter,
+    .plan-room {
+      animation: none;
+    }
   }
   /* Animasi halaman depan */
   .lp-in {
@@ -611,7 +640,6 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .lp-in,
-    .lp-grow,
     .lp-float,
     .lp-hero::before,
     .lp details[open] > p {
@@ -1214,8 +1242,14 @@
     transform: translateY(-12px);
   }
 }
-@keyframes lp-grow {
+@keyframes login-enter {
   from {
-    width: 0;
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes plan-room {
+  from {
+    opacity: 0;
   }
 }

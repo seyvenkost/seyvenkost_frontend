@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, Receipt } from "lucide-react";
+import { ArrowLeft, Check, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { USE_MOCK } from "@/api/client";
 import { errorMessage } from "@/api/errors";
 import { LineMark } from "@/features/landing/art";
@@ -13,12 +13,9 @@ const DEMO_ACCOUNTS = [
   { email: "sari@sikost.test", name: "Sari", role: "Staf", scope: "Kenanga" },
 ];
 
-/** Jeda animasi masuk (ms). */
-const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
-
 /**
- * Halaman masuk admin dan staf. Gayanya mengikuti halaman depan: latar biru lembut, sudut bulat besar,
- * tombol pil biru, dan panel contoh tampilan berlatar gradasi biru di desktop.
+ * Halaman masuk admin dan staf. Form sederhana di kiri; di desktop, panel kanan menampilkan denah kost
+ * bergaris tipis di atas kertas kotak-kotak, dengan warna kamar mengikuti status bayar.
  */
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -52,239 +49,336 @@ export function LoginPage() {
   }
 
   return (
-    <div className="lp">
-      <div className="flex min-h-screen gap-6 p-3 sm:p-4 lg:p-6">
-        <div className="flex min-w-0 flex-1 flex-col px-3 py-3 sm:px-8 lg:max-w-[560px] lg:px-10">
-          <div className="flex items-center justify-between">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.03em] text-[#0f1e33] no-underline"
-              aria-label="SiKost, halaman depan"
-            >
-              <LineMark size={30} />
-              SiKost
-            </Link>
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13.5px] font-semibold text-[#55657a] no-underline transition-colors hover:bg-white hover:text-[#0f1e33]"
-            >
-              <ArrowLeft size={15} aria-hidden /> Halaman depan
-            </Link>
-          </div>
+    <div className="flex min-h-screen bg-white text-[#0f1e33]">
+      <div className="flex min-w-0 flex-1 flex-col px-6 py-7 sm:px-12 lg:max-w-[540px] lg:px-14">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2.5 self-start text-[18px] font-bold tracking-[-0.03em] text-[#0f1e33] no-underline"
+          aria-label="SiKost, halaman depan"
+        >
+          <LineMark size={28} />
+          SiKost
+        </Link>
 
-          <main className="flex flex-1 items-center py-10">
-            <div className="w-full max-w-[400px]">
-              <h1 style={d(60)} className="lp-in lp-display text-[40px] text-[#0f1e33] sm:text-[44px]">
-                Masuk
-              </h1>
-              <p style={d(140)} className="lp-in mt-3 text-[16px] text-[#55657a]">
-                Untuk admin dan staf kost.
-              </p>
+        <main className="flex flex-1 items-center py-12">
+          <div className="login-enter w-full max-w-[380px]">
+            <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em]">Masuk ke SiKost</h1>
+            <p className="mt-2 text-[15px] leading-6 text-[#55657a]">
+              Gunakan akun admin atau staf yang didaftarkan pemilik kost.
+            </p>
 
-              <form onSubmit={submit} noValidate style={d(220)} className="lp-in mt-9 flex flex-col gap-5">
-                {error ? (
-                  <div
-                    role="alert"
-                    className="rounded-2xl bg-[#fdecea] px-4 py-3 text-[14px] font-semibold text-[#c0352a]"
-                  >
-                    {error}
-                  </div>
-                ) : null}
-                <div>
-                  <label htmlFor="login-email" className="lp-label">
-                    Email
-                  </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    autoComplete="username"
-                    className="lp-input"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <div className="flex items-baseline justify-between">
-                    <label htmlFor="login-password" className="lp-label">
-                      Kata sandi
-                    </label>
-                    <button
-                      type="button"
-                      className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-[#3b7fd0] hover:underline"
-                      onClick={() => setError("Minta admin kost mengatur ulang kata sandi Anda.")}
-                    >
-                      Lupa?
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <input
-                      id="login-password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
-                      className="lp-input !pr-12"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                      aria-pressed={showPassword}
-                      className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[#93a1b3] hover:text-[#0f1e33]"
-                    >
-                      {showPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
-                    </button>
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  aria-busy={busy || undefined}
-                  className="lp-pill lp-pill-primary mt-1 w-full cursor-pointer border-0"
+            <form onSubmit={submit} noValidate className="mt-8 flex flex-col gap-4">
+              {error ? (
+                <div
+                  role="alert"
+                  className="rounded-[10px] border border-[#f5c9c4] bg-[#fdf1ef] px-3.5 py-2.5 text-[14px] text-[#b4352a]"
                 >
-                  {busy ? <LoaderCircle size={17} className="animate-spin" aria-hidden /> : null}
-                  Masuk
-                  {busy ? null : <ArrowRight size={17} aria-hidden />}
-                </button>
-              </form>
+                  {error}
+                </div>
+              ) : null}
+              <div>
+                <label htmlFor="login-email" className="lp-label">
+                  Email
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="username"
+                  className="lp-input"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                />
+              </div>
+              <div>
+                <div className="flex items-baseline justify-between">
+                  <label htmlFor="login-password" className="lp-label">
+                    Kata sandi
+                  </label>
+                  <button
+                    type="button"
+                    className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-[#2f6fc0] hover:underline"
+                    onClick={() => setError("Minta admin kost mengatur ulang kata sandi Anda.")}
+                  >
+                    Lupa kata sandi?
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    className="lp-input !pr-11"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    aria-pressed={showPassword}
+                    className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-[#93a1b3] hover:text-[#0f1e33]"
+                  >
+                    {showPassword ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
+                  </button>
+                </div>
+              </div>
+              <button type="submit" disabled={busy} aria-busy={busy || undefined} className="login-btn mt-2">
+                {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : null}
+                Masuk
+              </button>
+            </form>
 
-              {USE_MOCK ? (
-                <section style={d(320)} className="lp-in mt-10" aria-labelledby="demo-title">
-                  <div className="flex items-baseline justify-between px-1">
-                    <h2 id="demo-title" className="text-[13.5px] font-semibold text-[#0f1e33]">
-                      Akun contoh
-                    </h2>
-                    <span className="text-[12.5px] text-[#93a1b3]">sandi: password</span>
-                  </div>
-                  <ul className="mt-3 flex flex-col gap-1 rounded-[22px] bg-white p-1.5 shadow-[0_18px_40px_-28px_rgba(30,70,130,0.35)] ring-1 ring-[#e3ebf4]">
-                    {DEMO_ACCOUNTS.map((a) => {
-                      const picked = identifier === a.email;
-                      return (
-                        <li key={a.email}>
-                          <button
-                            type="button"
-                            aria-pressed={picked}
-                            onClick={() => {
-                              setIdentifier(a.email);
-                              setPassword("password");
-                              setError(undefined);
-                            }}
-                            className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 px-3 py-2.5 text-left transition-colors ${
-                              picked ? "bg-[#eaf3fc]" : "bg-transparent hover:bg-[#f4f8fc]"
+            {USE_MOCK ? (
+              <section className="mt-10" aria-labelledby="demo-title">
+                <div className="flex items-center gap-3 text-[12.5px] text-[#93a1b3]">
+                  <h2 id="demo-title" className="font-semibold text-[#55657a]">
+                    Akun contoh
+                  </h2>
+                  <span className="h-px flex-1 bg-[#e6ecf3]" />
+                  <span>sandi: password</span>
+                </div>
+                <ul className="mt-3 divide-y divide-[#eef2f7] overflow-hidden rounded-xl border border-[#e3ebf4]">
+                  {DEMO_ACCOUNTS.map((a) => {
+                    const picked = identifier === a.email;
+                    return (
+                      <li key={a.email}>
+                        <button
+                          type="button"
+                          aria-pressed={picked}
+                          onClick={() => {
+                            setIdentifier(a.email);
+                            setPassword("password");
+                            setError(undefined);
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-3 border-0 px-3.5 py-2.5 text-left transition-colors ${
+                            picked ? "bg-[#f3f8fd]" : "bg-white hover:bg-[#f8fafc]"
+                          }`}
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[14px] font-semibold">
+                              {a.name}
+                              <span className="ml-2 text-[12px] font-medium text-[#93a1b3]">{a.role}</span>
+                            </span>
+                            <span className="block truncate text-[12.5px] text-[#55657a]">
+                              {a.email} · {a.scope}
+                            </span>
+                          </span>
+                          <span
+                            className={`grid size-5 flex-none place-items-center rounded-full transition-colors ${
+                              picked ? "bg-[#2f6fc0] text-white" : "border border-[#d5dfea]"
                             }`}
                           >
-                            <span
-                              className={`grid size-9 flex-none place-items-center rounded-full text-[13px] font-bold transition-colors ${
-                                picked
-                                  ? "bg-[linear-gradient(160deg,#63aaf0,#3b7fd0)] text-white"
-                                  : "bg-[#eef4fa] text-[#55657a]"
-                              }`}
-                            >
-                              {a.name[0]}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-[14px] font-semibold text-[#0f1e33]">{a.name}</span>
-                              <span className="block truncate text-[12.5px] text-[#55657a]">{a.email}</span>
-                            </span>
-                            <span className="text-right text-[12px] leading-4 text-[#55657a]">
-                              <span className="block font-semibold text-[#0f1e33]">{a.role}</span>
-                              {a.scope}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              ) : null}
-            </div>
-          </main>
+                            {picked ? <Check size={12} strokeWidth={3} aria-hidden /> : null}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+        </main>
 
-          <p className="text-[13px] text-[#93a1b3]">Penghuni masuk lewat aplikasi SiKost di HP.</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#93a1b3]">
+          <span>Penghuni masuk lewat aplikasi SiKost di HP.</span>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1 text-[#55657a] no-underline hover:text-[#0f1e33]"
+          >
+            <ArrowLeft size={14} aria-hidden /> Halaman depan
+          </Link>
         </div>
-
-        <LoginShowcase />
       </div>
+
+      <PlanPanel />
     </div>
   );
 }
 
-const KOST = [
-  { name: "Kost Lavinia", kind: "Pintu & listrik digital", paid: 4, total: 8 },
-  { name: "Kost Melati", kind: "Administrasi", paid: 6, total: 9 },
-  { name: "Kost Kenanga", kind: "Administrasi", paid: 8, total: 10 },
+/* ---------- Panel denah (desktop) ---------- */
+
+type Status = "paid" | "due" | "late" | "pending" | "vacant";
+const FILL: Record<Status, string> = {
+  paid: "#e3f4ec",
+  due: "#fdf1d6",
+  late: "#fbe3e0",
+  pending: "#e4ecfb",
+  vacant: "#ffffff",
+};
+const INK: Record<Status, string> = {
+  paid: "#1f7a54",
+  due: "#8a6210",
+  late: "#b4352a",
+  pending: "#2f5fb5",
+  vacant: "#93a1b3",
+};
+
+const W = 160; // lebar kamar
+const TOP = { y: 20, h: 150 };
+const BOTTOM = { y: 230, h: 150 };
+const ROOMS: {
+  no: string;
+  name?: string;
+  status: Status;
+  label: string;
+  row: "top" | "bottom";
+  col: number;
+}[] = [
+  { no: "A1", name: "Andi", status: "paid", label: "Lunas", row: "top", col: 0 },
+  { no: "A2", name: "Putri", status: "paid", label: "Lunas", row: "top", col: 1 },
+  { no: "A3", name: "Rizky", status: "late", label: "Telat 7 hari", row: "top", col: 2 },
+  { no: "B1", name: "Ayu", status: "due", label: "Tempo 15 Des", row: "bottom", col: 0 },
+  { no: "B2", name: "Bima", status: "pending", label: "Cek bukti", row: "bottom", col: 1 },
+  { no: "B3", status: "vacant", label: "Kosong", row: "bottom", col: 2 },
 ];
 
-/** Panel kanan (desktop): contoh tampilan setelah masuk, berlatar gradasi biru seperti halaman depan. */
-function LoginShowcase() {
+const delay = (ms: number) => ({ animationDelay: `${ms}ms` }) as CSSProperties;
+
+/** Denah satu lantai: dinding garis, pintu berayun, jendela, tangga, dan warna kamar sesuai status bayar. */
+function FloorPlan() {
+  const wall = "#2a4365";
+  // celah pintu di dinding koridor (atas: y=170, bawah: y=230)
+  const topDoors = [0, 1, 2].map((c) => 20 + c * W + 100);
+  const bottomDoors = [0, 1, 2].map((c) => 20 + c * W + 100);
+  const segments = (y: number, doors: number[]) => {
+    const xs = [20, ...doors.flatMap((x) => [x, x + 36]), 500];
+    const out: string[] = [];
+    for (let i = 0; i < xs.length; i += 2) out.push(`M${xs[i]} ${y}H${xs[i + 1]}`);
+    return out.join("");
+  };
+
   return (
-    <aside
-      aria-hidden
-      className="lp-hero hidden flex-1 flex-col justify-between rounded-[32px] p-10 lg:flex xl:p-14"
+    <svg
+      viewBox="0 0 520 400"
+      className="h-auto w-full"
+      role="img"
+      aria-label="Contoh denah Kost Melati lantai 1"
     >
-      <span className="self-start rounded-full bg-white/15 px-3.5 py-1.5 text-[12.5px] font-semibold text-white/90 ring-1 ring-white/30">
-        Contoh tampilan
-      </span>
+      {/* isi kamar */}
+      {ROOMS.map((r, i) => {
+        const x = 20 + r.col * W;
+        const { y, h } = r.row === "top" ? TOP : BOTTOM;
+        return (
+          <g key={r.no} className="plan-room" style={delay(250 + i * 90)}>
+            <rect x={x} y={y} width={W} height={h} fill={FILL[r.status]} />
+            {r.status === "late" ? (
+              <rect x={x} y={y} width={W} height={h} fill="url(#hatch)" opacity="0.55" />
+            ) : null}
+            <text x={x + 16} y={y + 30} fontSize="13" fontWeight="700" fill="#0f1e33">
+              {r.no}
+            </text>
+            {r.name ? (
+              <text x={x + 16} y={y + 49} fontSize="12.5" fill="#55657a">
+                {r.name}
+              </text>
+            ) : null}
+            <text
+              x={x + 16}
+              y={r.row === "top" ? y + h - 46 : y + h - 18}
+              fontSize="12"
+              fontWeight="600"
+              fill={INK[r.status]}
+            >
+              {r.label}
+            </text>
+          </g>
+        );
+      })}
 
-      <div className="relative mx-auto w-full max-w-[520px] py-8">
-        <h2 style={d(120)} className="lp-in lp-display text-[40px] xl:text-[48px]">
-          Semua kost Anda, <span className="block text-[#e3f1ff]">dalam satu dasbor.</span>
-        </h2>
+      <defs>
+        <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#f3b9b2" strokeWidth="3" />
+        </pattern>
+      </defs>
 
-        <div style={d(260)} className="lp-in relative mt-16">
-          <div className="lp-glass p-5">
-            <div className="flex items-baseline justify-between px-1 text-[13px] font-semibold text-white/85">
-              <span>Semua kost</span>
-              <span>Desember</span>
-            </div>
-            <ul className="mt-3 flex flex-col gap-2">
-              {KOST.map((k, i) => (
-                <li key={k.name} className="rounded-2xl bg-white/92 px-4 py-3 text-[#0f1e33]">
-                  <div className="flex items-center justify-between gap-3">
-                    <span>
-                      <span className="block text-[15px] font-semibold">{k.name}</span>
-                      <span className="block text-[12px] text-[#55657a]">{k.kind}</span>
-                    </span>
-                    <span className="num text-[15px] font-bold">
-                      {k.paid}
-                      <span className="font-medium text-[#55657a]"> dari {k.total}</span>
-                    </span>
-                  </div>
-                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#e2edf8]">
-                    <div
-                      className="lp-grow h-full rounded-full bg-[linear-gradient(90deg,#63aaf0,#3b7fd0)]"
-                      style={{ width: `${(k.paid / k.total) * 100}%`, ...d(600 + i * 120) }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+      {/* koridor */}
+      <text x="40" y="205" fontSize="11" letterSpacing="2" fill="#93a1b3">
+        KORIDOR
+      </text>
 
-          <div className="lp-float absolute -top-8 -right-6 w-[230px] rounded-[20px] bg-white p-4 text-[#0f1e33] shadow-[0_24px_50px_-24px_rgba(20,60,120,0.45)]">
-            <div className="flex items-center gap-2 text-[12px] font-semibold text-[#3b7fd0]">
-              <Receipt size={14} /> Bukti transfer masuk
-            </div>
-            <p className="mt-1.5 text-[14px] font-semibold">Sari · kamar 05</p>
-            <p className="num text-[12.5px] text-[#55657a]">Rp1.200.000 · BCA · 09.12</p>
-          </div>
+      <g fill="none" stroke={wall} strokeLinecap="round">
+        {/* dinding luar, dengan celah pintu masuk di kiri koridor */}
+        <path d="M20 185V20H500V380H20V215" strokeWidth="3" />
+        {/* dinding pemisah kamar */}
+        <path d="M180 20V170M340 20V170M180 230V380M340 230V380" strokeWidth="2" />
+        {/* dinding koridor dengan celah pintu */}
+        <path d={segments(170, topDoors)} strokeWidth="2" />
+        <path d={segments(230, bottomDoors)} strokeWidth="2" />
+        {/* daun pintu & ayunannya */}
+        <g strokeWidth="1.2">
+          {topDoors.map((x) => (
+            <path key={x} d={`M${x} 170V134M${x} 134A36 36 0 0 1 ${x + 36} 170`} strokeDasharray="0" />
+          ))}
+          {bottomDoors.map((x) => (
+            <path key={x} d={`M${x + 36} 230V266M${x + 36} 266A36 36 0 0 1 ${x} 230`} />
+          ))}
+        </g>
+        {/* jendela di dinding atas dan bawah */}
+        <g strokeWidth="1.2">
+          {[0, 1, 2].map((c) => (
+            <g key={c}>
+              <rect x={20 + c * W + 50} y="17" width="60" height="6" fill="#fff" />
+              <rect x={20 + c * W + 50} y="377" width="60" height="6" fill="#fff" />
+            </g>
+          ))}
+        </g>
+        {/* tangga di ujung koridor */}
+        <g strokeWidth="1" stroke="#7c93b3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <path key={i} d={`M${452 + i * 8} 176V224`} />
+          ))}
+        </g>
+      </g>
+      {/* penanda pintu masuk */}
+      <path
+        d="M4 200H16M12 196L16 200L12 204"
+        fill="none"
+        stroke="#2f6fc0"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+const LEGEND: { s: Status; label: string }[] = [
+  { s: "paid", label: "Lunas" },
+  { s: "due", label: "Jatuh tempo" },
+  { s: "late", label: "Telat" },
+  { s: "pending", label: "Cek bukti" },
+  { s: "vacant", label: "Kosong" },
+];
+
+function PlanPanel() {
+  return (
+    <aside aria-hidden className="login-grid m-3 hidden flex-1 flex-col rounded-[20px] p-10 lg:flex xl:p-14">
+      <div className="flex items-baseline justify-between text-[13px]">
+        <span className="font-semibold text-[#0f1e33]">Kost Melati · Lantai 1</span>
+        <span className="text-[#55657a]">Desember 2026</span>
+      </div>
+
+      <div className="flex flex-1 items-center justify-center py-10">
+        <div className="w-full max-w-[620px]">
+          <FloorPlan />
+          <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[12.5px] text-[#55657a]">
+            {LEGEND.map((l) => (
+              <li key={l.s} className="flex items-center gap-1.5">
+                <span
+                  className="size-3 rounded-[3px] ring-1 ring-[#2a4365]/25"
+                  style={{ background: FILL[l.s] }}
+                />
+                {l.label}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
-      <ul className="grid grid-cols-3 gap-4 border-t border-white/20 pt-6 text-[13px]">
-        <li>
-          <b className="block text-white">Satu akun</b>
-          <span className="text-white/75">untuk semua kost</span>
-        </li>
-        <li>
-          <b className="block text-white">Izin per kost</b>
-          <span className="text-white/75">untuk setiap staf</span>
-        </li>
-        <li>
-          <b className="block text-white">Data KTP</b>
-          <span className="text-white/75">semua penghuni kamar</span>
-        </li>
-      </ul>
+      <p className="max-w-[420px] text-[14px] leading-6 text-[#55657a]">
+        Setelah masuk, denah seperti ini menjadi halaman utama: warna setiap kamar mengikuti status bayar
+        penghuninya.
+      </p>
     </aside>
   );
 }
