@@ -98,6 +98,8 @@ export interface BoardItem {
   type_name: string;
   monthly_price: Money;
   tenant: { id: string; name: string; phone: string; occupation: string } | null;
+  /** Penghuni lain sekamar (tanpa data KTP). */
+  occupants: { name: string; relation: OccupantRelation }[];
   lease_id: string | null;
   invoice: BoardInvoice | null;
   has_pending_payment: boolean;
@@ -132,7 +134,8 @@ export interface DashboardSummary {
   power_notes: string[];
 }
 
-export type ActionKind = "payment_pending" | "cutoff_soon" | "ticket_urgent" | "ticket_new" | "device_offline";
+export type ActionKind =
+  "payment_pending" | "cutoff_soon" | "ticket_urgent" | "ticket_new" | "device_offline";
 
 export interface ActionItem {
   kind: ActionKind;
@@ -211,6 +214,40 @@ export interface LeaseCharge {
 
 export type LeaseStatus = "pending" | "active" | "ended";
 
+export type Gender = "L" | "P";
+
+/**
+ * Data KTP (untuk anak: NIK dari Kartu Keluarga). Data pribadi sensitif (UU PDP):
+ * backend menyimpan NIK terenkripsi dan foto di storage privat; web hanya menerima URL bertanda tangan.
+ */
+export interface IdentityCard {
+  nik: string;
+  full_name: string;
+  birth_place: string;
+  birth_date: ISODate | null;
+  gender: Gender | null;
+  address: string;
+  photo_url: string | null;
+}
+
+export type OccupantRelation = "pasangan" | "anak" | "saudara" | "orang_tua" | "teman" | "lainnya";
+
+/** Orang lain yang tinggal sekamar dengan penanggung jawab kontrak (penghuni yang ditagih). */
+export interface Occupant {
+  id: string;
+  name: string;
+  phone: string | null;
+  relation: OccupantRelation;
+  ktp: IdentityCard;
+}
+
+export interface OccupantInput {
+  name: string;
+  phone?: string | null;
+  relation: OccupantRelation;
+  ktp: IdentityCard;
+}
+
 export interface Lease {
   id: string;
   room_id: string;
@@ -224,6 +261,10 @@ export interface Lease {
   due_day: number;
   status: LeaseStatus;
   charges: LeaseCharge[];
+  /** Penghuni lain di kamar ini, selain penanggung jawab. */
+  occupants: Occupant[];
+  /** Kapasitas kamar (orang), termasuk penanggung jawab. */
+  room_capacity: number;
 }
 
 export interface Tenant {
@@ -233,6 +274,7 @@ export interface Tenant {
   email: string | null;
   occupation: string;
   emergency_contact: string;
+  ktp: IdentityCard | null;
   active_lease: Lease | null;
   arrears: Money;
 }
@@ -244,6 +286,10 @@ export interface Room {
   type_name: string;
   monthly_price: Money;
   status: RoomStatus;
+  /** Maksimal orang di kamar ini. */
+  capacity: number;
+  /** Jumlah orang yang tinggal sekarang (penanggung jawab + penghuni lain). */
+  occupant_count: number;
   tenant_name: string | null;
   device_key: string;
   power_online: boolean;

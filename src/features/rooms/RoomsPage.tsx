@@ -35,7 +35,10 @@ export function RoomsPage() {
 
   return (
     <>
-      <PageHeader title="Kamar" description="Harga dan tipe kamar. Harga baru berlaku untuk kontrak berikutnya." />
+      <PageHeader
+        title="Kamar"
+        description="Harga dan tipe kamar. Harga baru berlaku untuk kontrak berikutnya."
+      />
       {rooms.isError ? (
         <ErrorState error={rooms.error} onRetry={() => rooms.refetch()} />
       ) : rooms.isPending ? (
@@ -49,6 +52,7 @@ export function RoomsPage() {
                 <th>Lantai</th>
                 <th>Tipe</th>
                 <th className="text-right">Harga/bulan</th>
+                <th>Kapasitas</th>
                 <th>Status</th>
                 <th>Penghuni</th>
                 <th>Relay</th>
@@ -61,13 +65,22 @@ export function RoomsPage() {
               {rooms.data.map((r) => (
                 <tr key={r.code}>
                   <td>
-                    <Link to={`/?kamar=${r.code}`} className="plate plate-sm" aria-label={`Lihat kamar ${r.code} di papan`}>
+                    <Link
+                      to={`/?kamar=${r.code}`}
+                      className="plate plate-sm"
+                      aria-label={`Lihat kamar ${r.code} di papan`}
+                    >
                       {r.code}
                     </Link>
                   </td>
                   <td>{r.floor}</td>
                   <td>{r.type_name}</td>
                   <td className="num text-right">{formatRupiah(r.monthly_price)}</td>
+                  <td className="num">
+                    {r.occupant_count
+                      ? `${r.occupant_count} dari ${r.capacity} orang`
+                      : `${r.capacity} orang`}
+                  </td>
                   <td>
                     <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
                   </td>
@@ -76,7 +89,12 @@ export function RoomsPage() {
                     {r.device_key} {r.power_online ? "" : <span className="text-late-ink">· offline</span>}
                   </td>
                   <td className="text-right">
-                    <Button size="sm" variant="text" icon={<Pencil size={15} />} onClick={() => setEditing(r)}>
+                    <Button
+                      size="sm"
+                      variant="text"
+                      icon={<Pencil size={15} />}
+                      onClick={() => setEditing(r)}
+                    >
                       Ubah
                     </Button>
                   </td>
@@ -96,17 +114,20 @@ function EditRoomDialog({ room, onClose }: { room: Room; onClose: () => void }) 
   const update = useUpdateRoom();
   const [type, setType] = useState(room.type_name);
   const [price, setPrice] = useState(room.monthly_price);
+  const [capacity, setCapacity] = useState(room.capacity);
   const [status, setStatus] = useState<RoomStatus>(room.status);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!(price > 0)) return setErrors({ monthly_price: "Isi harga." });
+    if (!(capacity >= 1 && capacity <= 8)) return setErrors({ capacity: "Isi 1–8 orang." });
     try {
       await update.mutateAsync({
         code: room.code,
         type_name: type,
         monthly_price: price,
+        capacity,
         status: room.status === "occupied" ? undefined : status,
       });
       toast.success(`Kamar ${room.code} disimpan`);
@@ -127,9 +148,33 @@ function EditRoomDialog({ room, onClose }: { room: Room; onClose: () => void }) 
           {(p) => <MoneyInput {...p} value={price} onChange={setPrice} />}
         </Field>
         <Field
+          label="Kapasitas (orang)"
+          error={errors.capacity}
+          help={
+            room.occupant_count
+              ? `Sekarang ditempati ${room.occupant_count} orang.`
+              : "Termasuk penanggung jawab kamar."
+          }
+        >
+          {(p) => (
+            <Input
+              {...p}
+              type="number"
+              min={1}
+              max={8}
+              value={capacity}
+              onChange={(e) => setCapacity(Number(e.target.value))}
+            />
+          )}
+        </Field>
+        <Field
           label="Status"
           error={errors.status}
-          help={room.status === "occupied" ? "Kamar terisi. Status berubah lewat kontrak atau check-out." : undefined}
+          help={
+            room.status === "occupied"
+              ? "Kamar terisi. Status berubah lewat kontrak atau check-out."
+              : undefined
+          }
         >
           {(p) => (
             <Select

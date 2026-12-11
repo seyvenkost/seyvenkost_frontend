@@ -12,6 +12,7 @@ const base: BoardItem = {
   monthly_price: 1_200_000,
   tenant: { id: "t4", name: "Bima Saputra", phone: "+628120000004", occupation: "Mahasiswa" },
   lease_id: "l4",
+  occupants: [],
   invoice: {
     id: "i04",
     number: "INV/2026/12/0004",

@@ -6,6 +6,9 @@
  */
 import { ApiError } from "@/api/errors";
 import type {
+  IdentityCard,
+  Occupant,
+  OccupantInput,
   AccessLog,
   ActionItem,
   Activity,
@@ -38,6 +41,7 @@ import type {
 } from "@/api/types";
 import { addDays, diffDays, formatDayShort, formatShort, jakartaDate, monthName, TZ } from "@/lib/date";
 import { formatRupiah } from "@/lib/money";
+import { cleanNik, validateKtp } from "@/lib/ktp";
 import {
   currentDbId,
   db,
@@ -164,6 +168,8 @@ function toLease(l: DbLease): Lease {
     due_day: l.due_day,
     status: l.status,
     charges: clone(l.charges),
+    occupants: clone(l.occupants),
+    room_capacity: db.rooms.find((r) => r.code === l.room_code)?.capacity ?? 1,
   };
 }
 
@@ -366,6 +372,7 @@ function boardItem(code: string): BoardItem {
     type_name: r.type_name,
     monthly_price: l ? l.monthly_rent : r.monthly_price,
     tenant: t ? { id: t.id, name: t.name, phone: t.phone, occupation: t.occupation } : null,
+    occupants: l ? l.occupants.map((o) => ({ name: o.name, relation: o.relation })) : [],
     lease_id: l?.id ?? null,
     invoice: first
       ? {
@@ -747,6 +754,7 @@ async function createTenant(input: {
   email?: string;
   occupation?: string;
   emergency_contact?: string;
+  ktp?: IdentityCard | null;
   consent: boolean;
 }): Promise<Tenant> {
   await delay();
@@ -761,8 +769,10 @@ async function createTenant(input: {
       consent: "Centang persetujuan data.",
     });
   }
+  const ktp = input.ktp ? checkKtp(input.ktp) : null;
   const t = {
     id: newId("t"),
+    ktp,
     name: input.name.trim(),
     phone: input.phone.replace(/[\s-]/g, ""),
     email: input.email?.trim() || null,
@@ -774,6 +784,100 @@ async function createTenant(input: {
   return toTenant(t.id);
 }
 
+/* ---------- KTP & orang sekamar ---------- */
+
+/** Pemilik NIK di kost ini (penghuni atau orang sekamar di kontrak aktif), selain `except`. */
+function nikOwner(nik: string, except?: string): string | null {
+  for (const t of db.tenants) if (t.id !== except && t.ktp?.nik === nik) return t.name;
+  for (const l of db.leases) {
+    if (l.status !== "active") continue;
+    for (const o of l.occupants) if (o.id !== except && o.ktp.nik === nik) return o.name;
+  }
+  return null;
+}
+
+/** Validasi + rapikan KTP. Kunci error: "ktp.nik", "ktp.full_name". */
+function checkKtp(k: IdentityCard, except?: string): IdentityCard {
+  const ktp: IdentityCard = {
+    ...k,
+    nik: cleanNik(k.nik),
+    full_name: k.full_name.trim(),
+    birth_place: k.birth_place.trim(),
+    address: k.address.trim(),
+  };
+  const errors = validateKtp(ktp);
+  if (Object.keys(errors).length) throw new ApiError(400, "VALIDATION_ERROR", "Periksa data KTP.", errors);
+  const owner = nikOwner(ktp.nik, except);
+  if (owner) {
+    throw new ApiError(409, "NIK_TAKEN", `NIK ini sudah terdaftar atas ${owner}.`, {
+      "ktp.nik": `Sudah terdaftar atas ${owner}.`,
+    });
+  }
+  return ktp;
+}
+
+function checkOccupant(input: OccupantInput, except?: string): Omit<Occupant, "id"> {
+  required({ name: input.name });
+  const phone = input.phone?.replace(/[\s-]/g, "") || null;
+  if (phone && !/^\+62\d{8,13}$/.test(phone)) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Nomor HP tidak valid.", {
+      phone: "Gunakan format +62 diikuti 8–13 angka.",
+    });
+  }
+  return { name: input.name.trim(), phone, relation: input.relation, ktp: checkKtp(input.ktp, except) };
+}
+
+function checkCapacity(roomCode: string, people: number) {
+  const room = db.rooms.find((r) => r.code === roomCode)!;
+  if (people > room.capacity) {
+    throw new ApiError(409, "ROOM_FULL", `Kamar ${roomCode} maksimal ${room.capacity} orang.`, {
+      occupants: `Kamar ${roomCode} maksimal ${room.capacity} orang, termasuk penanggung jawab.`,
+    });
+  }
+}
+
+async function updateTenantKtp(tenantId: string, ktp: IdentityCard): Promise<Tenant> {
+  await delay();
+  const t = tenantById(tenantId) ?? notFound("Penghuni");
+  t.ktp = checkKtp(ktp, t.id);
+  log(`Data KTP ${t.name} diperbarui`);
+  return toTenant(t.id);
+}
+
+const activeLease = (leaseId: string) => {
+  const l = leaseById(leaseId) ?? notFound("Kontrak");
+  if (l.status !== "active") throw new ApiError(409, "LEASE_ENDED", "Kontrak ini sudah berakhir.");
+  return l;
+};
+
+async function addOccupant(leaseId: string, input: OccupantInput): Promise<Lease> {
+  await delay();
+  const l = activeLease(leaseId);
+  checkCapacity(l.room_code, 2 + l.occupants.length);
+  const o = { id: newId("oc"), ...checkOccupant(input) };
+  l.occupants.push(o);
+  log(`${o.name} ditambahkan sebagai penghuni kamar ${l.room_code}`);
+  return toLease(l);
+}
+
+async function updateOccupant(leaseId: string, occupantId: string, input: OccupantInput): Promise<Lease> {
+  await delay();
+  const l = activeLease(leaseId);
+  const i = l.occupants.findIndex((o) => o.id === occupantId);
+  if (i < 0) notFound("Penghuni sekamar");
+  l.occupants[i] = { id: occupantId, ...checkOccupant(input, occupantId) };
+  return toLease(l);
+}
+
+async function removeOccupant(leaseId: string, occupantId: string): Promise<Lease> {
+  await delay();
+  const l = activeLease(leaseId);
+  const o = l.occupants.find((x) => x.id === occupantId) ?? notFound("Penghuni sekamar");
+  l.occupants = l.occupants.filter((x) => x.id !== occupantId);
+  log(`${o.name} keluar dari kamar ${l.room_code}`);
+  return toLease(l);
+}
+
 export interface CreateLeaseInput {
   room_code: string;
   tenant_id: string;
@@ -782,6 +886,8 @@ export interface CreateLeaseInput {
   deposit: number;
   due_day: number;
   charges: LeaseCharge[];
+  /** Penghuni lain di kamar ini, selain penanggung jawab. */
+  occupants?: OccupantInput[];
 }
 
 async function createLease(input: CreateLeaseInput): Promise<{ lease: Lease; first_invoice: Invoice }> {
@@ -808,6 +914,15 @@ async function createLease(input: CreateLeaseInput): Promise<{ lease: Lease; fir
   if (db.leases.some((l) => l.tenant_id === input.tenant_id && l.status === "active")) {
     throw new ApiError(409, "TENANT_HAS_LEASE", "Penghuni ini sudah punya kontrak aktif.");
   }
+  const extra = input.occupants ?? [];
+  checkCapacity(room.code, 1 + extra.length);
+  const occupants: Occupant[] = extra.map((o) => ({ id: newId("oc"), ...checkOccupant(o) }));
+  const niks = [tenantById(input.tenant_id)?.ktp?.nik, ...occupants.map((o) => o.ktp.nik)].filter(Boolean);
+  if (new Set(niks).size !== niks.length) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Ada NIK yang sama dua kali.", {
+      occupants: "Ada NIK yang sama dua kali di kamar ini.",
+    });
+  }
   const l: DbLease = {
     id: newId("l"),
     room_code: room.code,
@@ -820,6 +935,7 @@ async function createLease(input: CreateLeaseInput): Promise<{ lease: Lease; fir
     status: "active",
     charges: input.charges.filter((c) => c.label.trim() && c.amount > 0),
     hold: null,
+    occupants,
   };
   db.leases.push(l);
   room.status = "occupied";
@@ -917,6 +1033,7 @@ function toRoom(code: string): Room {
   const p = powerOf(code);
   return {
     ...clone(r),
+    occupant_count: l ? 1 + l.occupants.length : 0,
     tenant_name: l ? tenantById(l.tenant_id)!.name : null,
     device_key: p.device_key,
     power_online: p.online,
@@ -930,10 +1047,21 @@ async function listRooms(): Promise<Room[]> {
 
 async function updateRoom(
   code: string,
-  input: { status?: RoomStatus; monthly_price?: number; type_name?: string },
+  input: { status?: RoomStatus; monthly_price?: number; type_name?: string; capacity?: number },
 ): Promise<Room> {
   await delay();
   const r = db.rooms.find((x) => x.code === code) ?? notFound("Kamar");
+  if (input.capacity !== undefined) {
+    const l = activeLeaseOfRoom(code);
+    const people = l ? 1 + l.occupants.length : 0;
+    if (!Number.isInteger(input.capacity) || input.capacity < 1 || input.capacity > 8)
+      throw new ApiError(400, "VALIDATION_ERROR", "Kapasitas 1–8 orang.", { capacity: "Isi 1–8 orang." });
+    if (input.capacity < people)
+      throw new ApiError(409, "ROOM_FULL", `Kamar ${code} sekarang ditempati ${people} orang.`, {
+        capacity: `Sekarang ada ${people} orang di kamar ini.`,
+      });
+    r.capacity = input.capacity;
+  }
   if (input.status) {
     if (activeLeaseOfRoom(code))
       throw new ApiError(409, "ROOM_OCCUPIED", `Kamar ${code} masih ditempati. Lakukan check-out dulu.`);
@@ -1331,6 +1459,10 @@ export const mockApi = {
   setPowerHold,
   listRooms,
   updateRoom,
+  updateTenantKtp,
+  addOccupant,
+  updateOccupant,
+  removeOccupant,
   listPowerDevices,
   powerCommand,
   resendPowerCommand,

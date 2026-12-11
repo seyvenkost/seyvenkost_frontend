@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
-import type { LeaseCharge } from "@/api/types";
+import { Pencil, Plus, Trash2, UserPlus } from "lucide-react";
+import type { LeaseCharge, OccupantInput } from "@/api/types";
 import { api } from "@/api/client";
 import { keys } from "@/api/keys";
 import { ApiError, errorMessage } from "@/api/errors";
@@ -21,6 +21,8 @@ import {
 import { invalidateOperational, useSettings, useToday } from "@/features/board/api";
 import { formatRupiah } from "@/lib/money";
 import { formatDate } from "@/lib/date";
+import { ktpComplete, maskNik, RELATION_LABEL } from "@/lib/ktp";
+import { emptyOccupant, OccupantDialog } from "@/features/tenants/identity";
 
 /** A6 Buat kontrak dengan pratinjau tagihan pertama yang langsung berubah. */
 export function NewLeasePage() {
@@ -41,6 +43,8 @@ export function NewLeasePage() {
   const [deposit, setDeposit] = useState<number | null>(null);
   const [dueDay, setDueDay] = useState<number | null>(null);
   const [charges, setCharges] = useState<LeaseCharge[]>([{ label: "Wi-Fi", amount: 50_000 }]);
+  const [occupants, setOccupants] = useState<OccupantInput[]>([]);
+  const [occEdit, setOccEdit] = useState<number | "new" | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   if (rooms.isPending || tenants.isPending || !today) return <LoadingBlock lines={8} />;
@@ -48,7 +52,8 @@ export function NewLeasePage() {
   const vacant = rooms.data?.filter((r) => r.status === "vacant") ?? [];
   const free = tenants.data?.filter((t) => !t.active_lease) ?? [];
   // ?kamar= dari papan hanya dipakai bila kamar itu memang kosong.
-  const roomCode = pickedRoom ?? (vacant.some((r) => r.code === params.get("kamar")) ? params.get("kamar")! : "");
+  const roomCode =
+    pickedRoom ?? (vacant.some((r) => r.code === params.get("kamar")) ? params.get("kamar")! : "");
   const room = rooms.data?.find((r) => r.code === roomCode);
   const startDate = start || today;
   const monthly = rent ?? room?.monthly_price ?? 0;
@@ -56,6 +61,10 @@ export function NewLeasePage() {
   const day = dueDay ?? (Number(startDate.slice(8, 10)) > 28 ? 28 : Number(startDate.slice(8, 10)));
   const chargesTotal = charges.reduce((a, c) => a + (c.amount || 0), 0);
   const firstTotal = monthly + chargesTotal + dep;
+  const tenant = tenants.data?.find((t) => t.id === tenantId);
+  const capacity = room?.capacity ?? 1;
+  const people = 1 + occupants.length;
+  const overCapacity = !!room && people > capacity;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -64,6 +73,8 @@ export function NewLeasePage() {
     if (!tenantId) next.tenant_id = "Pilih penghuni.";
     if (!(monthly > 0)) next.monthly_rent = "Isi harga sewa.";
     if (day < 1 || day > 28) next.due_day = "Pilih tanggal 1–28.";
+    if (overCapacity)
+      next.occupants = `Kamar ${roomCode} maksimal ${capacity} orang, termasuk penanggung jawab.`;
     setErrors(next);
     if (Object.keys(next).length) return;
     try {
@@ -75,6 +86,7 @@ export function NewLeasePage() {
         deposit: dep,
         due_day: day,
         charges: charges.filter((c) => c.label.trim() && c.amount > 0),
+        occupants,
       });
       toast.success(`Kontrak kamar ${roomCode} dibuat. Tagihan ${res.first_invoice.number} terbit.`);
       navigate(`/?kamar=${roomCode}`);
@@ -86,8 +98,15 @@ export function NewLeasePage() {
 
   return (
     <>
-      <PageHeader title="Buat kontrak" description="Tagihan pertama (sewa, biaya tetap, dan deposit) terbit begitu kontrak disimpan." />
-      <form onSubmit={submit} noValidate className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <PageHeader
+        title="Buat kontrak"
+        description="Tagihan pertama (sewa, biaya tetap, dan deposit) terbit begitu kontrak disimpan."
+      />
+      <form
+        onSubmit={submit}
+        noValidate
+        className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]"
+      >
         <div className="card flex flex-col gap-4 p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Kamar" error={errors.room_code}>
@@ -123,9 +142,15 @@ export function NewLeasePage() {
               )}
             </Field>
             <Field label="Tanggal masuk" error={errors.start_date}>
-              {(p) => <Input {...p} type="date" value={startDate} onChange={(e) => setStart(e.target.value)} />}
+              {(p) => (
+                <Input {...p} type="date" value={startDate} onChange={(e) => setStart(e.target.value)} />
+              )}
             </Field>
-            <Field label="Jatuh tempo tiap tanggal" error={errors.due_day} help="1–28, supaya ada di setiap bulan.">
+            <Field
+              label="Jatuh tempo tiap tanggal"
+              error={errors.due_day}
+              help="1–28, supaya ada di setiap bulan."
+            >
               {(p) => (
                 <Input
                   {...p}
@@ -144,6 +169,15 @@ export function NewLeasePage() {
               {(p) => <MoneyInput {...p} value={dep} onChange={setDeposit} />}
             </Field>
           </div>
+          {tenant && !ktpComplete(tenant.ktp) ? (
+            <p className="note text-sm">
+              Data KTP {tenant.name} belum lengkap.{" "}
+              <Link to={`/penghuni/${tenant.id}`} className="font-semibold text-carbon">
+                Lengkapi di halaman penghuni
+              </Link>
+              .
+            </p>
+          ) : null}
           <div>
             <SectionTitle>Biaya tetap bulanan</SectionTitle>
             <div className="mt-2 flex flex-col gap-2">
@@ -153,7 +187,9 @@ export function NewLeasePage() {
                     aria-label={`Nama biaya ${idx + 1}`}
                     value={c.label}
                     placeholder="Contoh: Air"
-                    onChange={(e) => setCharges(charges.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))}
+                    onChange={(e) =>
+                      setCharges(charges.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))
+                    }
                   />
                   <MoneyInput
                     aria-label={`Nominal biaya ${idx + 1}`}
@@ -180,6 +216,69 @@ export function NewLeasePage() {
               </Button>
             </div>
           </div>
+          <div className="rule-dashed" />
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <SectionTitle>Penghuni lain di kamar ini</SectionTitle>
+              {room ? (
+                <span
+                  className={`num text-[13px] ${overCapacity ? "font-semibold text-late-ink" : "text-ink-2"}`}
+                >
+                  {people} dari {capacity} orang
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 text-[13px] text-ink-2">
+              Bila satu kamar ditempati 2–3 orang, catat semuanya dengan KTP. Tagihan tetap ke penanggung
+              jawab.
+            </p>
+            <ul className="mt-3 flex flex-col gap-2">
+              {occupants.map((o, idx) => (
+                <li key={idx} className="flex items-center gap-2 rounded-2xl bg-surface-2 py-2.5 pr-1.5 pl-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{o.name}</span>
+                    <span className="block truncate text-[12.5px] text-ink-2">
+                      {RELATION_LABEL[o.relation]} · {maskNik(o.ktp.nik)}
+                      {o.ktp.photo_url ? "" : " · tanpa foto KTP"}
+                    </span>
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="text"
+                    icon={<Pencil size={15} />}
+                    aria-label={`Ubah ${o.name}`}
+                    onClick={() => setOccEdit(idx)}
+                  />
+                  <Button
+                    size="sm"
+                    variant="text"
+                    icon={<Trash2 size={15} />}
+                    aria-label={`Hapus ${o.name}`}
+                    onClick={() => setOccupants(occupants.filter((_, i) => i !== idx))}
+                  />
+                </li>
+              ))}
+            </ul>
+            {errors.occupants ? (
+              <p className="field-error mt-2" role="alert">
+                {errors.occupants}
+              </p>
+            ) : null}
+            {room && people >= capacity ? (
+              <p className="mt-2 text-[13px] text-ink-2">
+                Kamar {roomCode} untuk maksimal {capacity} orang.
+              </p>
+            ) : (
+              <Button
+                size="sm"
+                className="mt-2"
+                icon={<UserPlus size={15} />}
+                onClick={() => setOccEdit("new")}
+              >
+                Tambah orang sekamar
+              </Button>
+            )}
+          </div>
         </div>
 
         <aside className="flex flex-col gap-3 lg:sticky lg:top-6">
@@ -190,8 +289,16 @@ export function NewLeasePage() {
               <p className="font-display mt-1 text-lg">{settings.data?.name ?? "Kost"}</p>
               <p className="text-[13px] text-ink-2">
                 {roomCode ? `Kamar ${roomCode}` : "Kamar belum dipilih"} ·{" "}
-                {free.find((t) => t.id === tenantId)?.name ?? tenants.data?.find((t) => t.id === tenantId)?.name ?? "penghuni belum dipilih"}
+                {free.find((t) => t.id === tenantId)?.name ??
+                  tenants.data?.find((t) => t.id === tenantId)?.name ??
+                  "penghuni belum dipilih"}
               </p>
+              {occupants.length ? (
+                <p className="text-[13px] text-ink-2">
+                  Ditempati {people} orang:{" "}
+                  {[tenant?.name ?? "penanggung jawab", ...occupants.map((o) => o.name)].join(", ")}
+                </p>
+              ) : null}
               <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-1.5 text-sm">
                 <dt>Sewa bulan pertama</dt>
                 <dd className="num text-right">{formatRupiah(monthly)}</dd>
@@ -203,7 +310,9 @@ export function NewLeasePage() {
                 <dt>Deposit</dt>
                 <dd className="num text-right">{formatRupiah(dep)}</dd>
                 <dt className="border-t border-rule pt-1.5 font-semibold">Total</dt>
-                <dd className="num font-display border-t border-rule pt-1.5 text-right text-lg">{formatRupiah(firstTotal)}</dd>
+                <dd className="num font-display border-t border-rule pt-1.5 text-right text-lg">
+                  {formatRupiah(firstTotal)}
+                </dd>
               </dl>
               <p className="mt-3 text-[13px] text-ink-2">
                 Jatuh tempo pertama {formatDate(startDate)}. Selanjutnya tiap tanggal {day}, sebesar{" "}
@@ -216,6 +325,28 @@ export function NewLeasePage() {
           </Button>
         </aside>
       </form>
+      {occEdit !== null ? (
+        <OccupantDialog
+          open
+          onOpenChange={(o) => !o && setOccEdit(null)}
+          title={occEdit === "new" ? "Tambah orang sekamar" : `Ubah data ${occupants[occEdit].name}`}
+          initial={occEdit === "new" ? emptyOccupant() : occupants[occEdit]}
+          submitLabel={occEdit === "new" ? "Tambahkan" : "Simpan"}
+          onSave={(o) => {
+            const nik = o.ktp.nik;
+            const dup =
+              tenant?.ktp?.nik === nik || occupants.some((x, i) => i !== occEdit && x.ktp.nik === nik);
+            if (dup)
+              throw new ApiError(400, "VALIDATION_ERROR", "NIK sama.", {
+                "ktp.nik": "NIK ini sudah dipakai orang lain di kamar ini.",
+              });
+            setOccupants(
+              occEdit === "new" ? [...occupants, o] : occupants.map((x, i) => (i === occEdit ? o : x)),
+            );
+            setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== "occupants")));
+          }}
+        />
+      ) : null}
     </>
   );
 }

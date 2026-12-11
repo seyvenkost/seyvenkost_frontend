@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, LogOut } from "lucide-react";
-import type { Lease } from "@/api/types";
+import { ArrowLeft, LogOut, Pencil, Trash2, UserPlus } from "lucide-react";
+import type { Lease, Occupant, Tenant } from "@/api/types";
 import { api } from "@/api/client";
 import { keys } from "@/api/keys";
 import { errorMessage } from "@/api/errors";
@@ -25,6 +25,8 @@ import { invalidateOperational } from "@/features/board/api";
 import { formatRupiah } from "@/lib/money";
 import { formatDate, formatPeriod } from "@/lib/date";
 import { invoiceBadge, outstanding, TICKET_STATUS_LABEL } from "@/lib/status";
+import { emptyKtp, ktpComplete, maskNik, RELATION_LABEL } from "@/lib/ktp";
+import { emptyOccupant, IdentityView, KtpDialog, OccupantDialog } from "./identity";
 
 export function TenantDetailPage() {
   const { id = "" } = useParams();
@@ -38,12 +40,19 @@ export function TenantDetailPage() {
 
   return (
     <>
-      <Link to="/penghuni" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-ink-2 hover:text-carbon">
+      <Link
+        to="/penghuni"
+        className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-ink-2 hover:text-carbon"
+      >
         <ArrowLeft size={16} aria-hidden /> Penghuni
       </Link>
       <PageHeader
         title={t.name}
-        description={lease ? `Kamar ${lease.room_code} sejak ${formatDate(lease.start_date)}` : "Belum punya kontrak aktif"}
+        description={
+          lease
+            ? `Kamar ${lease.room_code} sejak ${formatDate(lease.start_date)}`
+            : "Belum punya kontrak aktif"
+        }
         actions={
           lease ? (
             <Button icon={<LogOut size={16} />} onClick={() => setCheckout(true)}>
@@ -71,6 +80,8 @@ export function TenantDetailPage() {
               <dd>{t.emergency_contact || "–"}</dd>
             </dl>
           </section>
+          <KtpCard tenant={t} />
+          {lease ? <RoommatesCard lease={lease} tenant={t} /> : null}
           {lease ? (
             <section className="card p-5">
               <SectionTitle>Kontrak aktif</SectionTitle>
@@ -101,7 +112,8 @@ export function TenantDetailPage() {
                   .filter((l) => l.status === "ended")
                   .map((l) => (
                     <li key={l.id}>
-                      Kamar {l.room_code}: {formatDate(l.start_date)} – {l.end_date ? formatDate(l.end_date) : "?"}
+                      Kamar {l.room_code}: {formatDate(l.start_date)} –{" "}
+                      {l.end_date ? formatDate(l.end_date) : "?"}
                     </li>
                   ))}
               </ul>
@@ -135,7 +147,9 @@ export function TenantDetailPage() {
                           </Link>
                         </td>
                         <td className="num text-right">{formatRupiah(i.total)}</td>
-                        <td className="num text-right">{i.status === "void" ? "–" : formatRupiah(outstanding(i))}</td>
+                        <td className="num text-right">
+                          {i.status === "void" ? "–" : formatRupiah(outstanding(i))}
+                        </td>
                         <td className="whitespace-nowrap">
                           <StatusBadge badge={invoiceBadge(i)} />
                         </td>
@@ -163,8 +177,183 @@ export function TenantDetailPage() {
           </section>
         </div>
       </div>
-      {lease ? <CheckoutDialog key={String(checkout)} open={checkout} onOpenChange={setCheckout} lease={lease} /> : null}
+      {lease ? (
+        <CheckoutDialog key={String(checkout)} open={checkout} onOpenChange={setCheckout} lease={lease} />
+      ) : null}
     </>
+  );
+}
+
+/** Data KTP penanggung jawab. Belum diisi = peringatan + tombol lengkapi. */
+function KtpCard({ tenant: t }: { tenant: Tenant }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const complete = ktpComplete(t.ktp);
+  return (
+    <section className="card p-5">
+      <div className="flex items-center justify-between gap-2">
+        <SectionTitle>Data KTP</SectionTitle>
+        {t.ktp ? (
+          <Button size="sm" variant="text" icon={<Pencil size={15} />} onClick={() => setEditing(true)}>
+            Ubah
+          </Button>
+        ) : null}
+      </div>
+      {t.ktp ? (
+        <div className="mt-2">
+          <IdentityView ktp={t.ktp} />
+        </div>
+      ) : (
+        <div className="mt-2 flex flex-col items-start gap-3">
+          <p className="text-sm text-due-ink">KTP belum diinput. Lengkapi sebelum lapor tamu ke RT/RW.</p>
+          <Button variant="primary" size="sm" onClick={() => setEditing(true)}>
+            Lengkapi KTP
+          </Button>
+        </div>
+      )}
+      {t.ktp && !complete ? <p className="mt-2 text-[13px] text-ink-3">Data belum lengkap.</p> : null}
+      {editing ? (
+        <KtpDialog
+          open
+          onOpenChange={(o) => !o && setEditing(false)}
+          title={`KTP ${t.name}`}
+          initial={t.ktp ?? emptyKtp(t.name.toUpperCase())}
+          onSave={async (k) => {
+            await api.updateTenantKtp(t.id, k);
+            invalidateOperational(qc);
+            toast.success("Data KTP disimpan");
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+/** Orang lain yang tinggal di kamar yang sama. Penanggung jawab tetap satu: yang ditagih. */
+function RoommatesCard({ lease, tenant }: { lease: Lease; tenant: Tenant }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Occupant | null>(null);
+  const [removing, setRemoving] = useState<Occupant | null>(null);
+  const people = 1 + lease.occupants.length;
+  const full = people >= lease.room_capacity;
+  const done = () => invalidateOperational(qc);
+
+  return (
+    <section className="card p-5">
+      <div className="flex items-baseline justify-between gap-2">
+        <SectionTitle>Penghuni kamar {lease.room_code}</SectionTitle>
+        <span className="num text-[13px] text-ink-2">
+          {people} dari {lease.room_capacity} orang
+        </span>
+      </div>
+      <ul className="mt-3 flex flex-col gap-2">
+        <li className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2.5">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{tenant.name}</span>
+            <span className="block text-[12.5px] text-ink-2">
+              Penanggung jawab · {tenant.ktp ? maskNik(tenant.ktp.nik) : "KTP belum ada"}
+            </span>
+          </span>
+        </li>
+        {lease.occupants.map((o) => (
+          <li key={o.id} className="flex items-center gap-2 rounded-2xl bg-surface-2 py-2.5 pr-1.5 pl-3">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{o.name}</span>
+              <span className="block truncate text-[12.5px] text-ink-2">
+                {RELATION_LABEL[o.relation]} · {maskNik(o.ktp.nik)}
+                {o.phone ? ` · ${o.phone}` : ""}
+              </span>
+            </span>
+            <Button
+              size="sm"
+              variant="text"
+              icon={<Pencil size={15} />}
+              aria-label={`Ubah ${o.name}`}
+              onClick={() => setEditing(o)}
+            />
+            <Button
+              size="sm"
+              variant="text"
+              icon={<Trash2 size={15} />}
+              aria-label={`Keluarkan ${o.name}`}
+              onClick={() => setRemoving(o)}
+            />
+          </li>
+        ))}
+      </ul>
+      {full ? (
+        <p className="mt-3 text-[13px] text-ink-2">
+          Kamar sudah penuh. Ubah kapasitas di halaman Kamar bila memang muat lebih banyak.
+        </p>
+      ) : (
+        <Button size="sm" className="mt-3" icon={<UserPlus size={15} />} onClick={() => setAdding(true)}>
+          Tambah orang sekamar
+        </Button>
+      )}
+
+      {adding ? (
+        <OccupantDialog
+          open
+          onOpenChange={(o) => !o && setAdding(false)}
+          title={`Tambah penghuni kamar ${lease.room_code}`}
+          initial={emptyOccupant()}
+          submitLabel="Tambahkan"
+          onSave={async (input) => {
+            await api.addOccupant(lease.id, input);
+            done();
+            toast.success(`${input.name} ditambahkan ke kamar ${lease.room_code}`);
+          }}
+        />
+      ) : null}
+      {editing ? (
+        <OccupantDialog
+          open
+          onOpenChange={(o) => !o && setEditing(null)}
+          title={`Ubah data ${editing.name}`}
+          initial={{
+            name: editing.name,
+            phone: editing.phone ?? "+62",
+            relation: editing.relation,
+            ktp: editing.ktp,
+          }}
+          submitLabel="Simpan"
+          onSave={async (input) => {
+            await api.updateOccupant(lease.id, editing.id, input);
+            done();
+            toast.success("Data disimpan");
+          }}
+        />
+      ) : null}
+      {removing ? (
+        <Dialog
+          open
+          onOpenChange={(o) => !o && setRemoving(null)}
+          title={`Keluarkan ${removing.name}?`}
+          description={`${removing.name} tidak lagi tercatat tinggal di kamar ${lease.room_code}. Kontrak dan tagihan ${tenant.name} tidak berubah.`}
+        >
+          <DialogActions onCancel={() => setRemoving(null)}>
+            <Button
+              variant="danger"
+              onClick={async () => {
+                try {
+                  await api.removeOccupant(lease.id, removing.id);
+                  done();
+                  toast.success(`${removing.name} dikeluarkan dari kamar ${lease.room_code}`);
+                  setRemoving(null);
+                } catch (err) {
+                  toast.error(errorMessage(err));
+                }
+              }}
+            >
+              Keluarkan
+            </Button>
+          </DialogActions>
+        </Dialog>
+      ) : null}
+    </section>
   );
 }
 
@@ -178,7 +367,15 @@ function Charge({ label, amount }: { label: string; amount: number }) {
 }
 
 /** Check-out: pratinjau deposit − kewajiban terbuka = pengembalian (docs/10 A5). */
-function CheckoutDialog({ open, onOpenChange, lease }: { open: boolean; onOpenChange: (o: boolean) => void; lease: Lease }) {
+function CheckoutDialog({
+  open,
+  onOpenChange,
+  lease,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  lease: Lease;
+}) {
   const qc = useQueryClient();
   const toast = useToast();
   const preview = useQuery({
@@ -224,12 +421,14 @@ function CheckoutDialog({ open, onOpenChange, lease }: { open: boolean; onOpenCh
             <dt>Tagihan yang belum dibayar</dt>
             <dd className="num text-right">− {formatRupiah(preview.data.obligations)}</dd>
             <dt className="border-t border-rule pt-1.5 font-semibold">Dikembalikan</dt>
-            <dd className="num border-t border-rule pt-1.5 text-right font-semibold">{formatRupiah(preview.data.refund)}</dd>
+            <dd className="num border-t border-rule pt-1.5 text-right font-semibold">
+              {formatRupiah(preview.data.refund)}
+            </dd>
           </dl>
           {preview.data.obligations > preview.data.deposit ? (
             <p className="note text-sm">
-              Deposit tidak cukup. Sisa {formatRupiah(preview.data.obligations - preview.data.deposit)} tetap tercatat sebagai
-              piutang.
+              Deposit tidak cukup. Sisa {formatRupiah(preview.data.obligations - preview.data.deposit)} tetap
+              tercatat sebagai piutang.
             </p>
           ) : null}
           <Field

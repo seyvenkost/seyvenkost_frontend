@@ -7,6 +7,7 @@ import { errorMessage } from "@/api/errors";
 import { formatRupiah } from "@/lib/money";
 import { formatShort } from "@/lib/date";
 import { roomStatusText, roomTone, TONE_LABEL } from "@/lib/status";
+import { RELATION_LABEL } from "@/lib/ktp";
 import { useAccess } from "@/features/auth/PropertyProvider";
 import { useInvoice, useUnlockDoor, useUpdateRoom } from "../api";
 import { CashDialog } from "./CashDialog";
@@ -38,6 +39,14 @@ export function RoomPanel({ item, today, property, onClose }: RoomPanelProps) {
             {TONE_LABEL[tone]}
             {item.tenant ? ` · ${roomStatusText(item)}` : ""}
           </p>
+          {item.tenant && item.occupants.length ? (
+            <p className="mt-1 text-[13px] text-ink-2">
+              {1 + item.occupants.length} orang: bersama{" "}
+              {item.occupants
+                .map((o) => `${o.name} (${RELATION_LABEL[o.relation].toLowerCase()})`)
+                .join(", ")}
+            </p>
+          ) : null}
         </div>
         <Button
           variant="text"

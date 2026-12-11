@@ -12,6 +12,7 @@ function item(over: Partial<BoardItem> = {}): BoardItem {
     monthly_price: 1200000,
     tenant: { id: "t4", name: "Rina Maharani", phone: "", occupation: "" },
     lease_id: "l4",
+    occupants: [],
     invoice: null,
     has_pending_payment: false,
     pending_payment_id: null,

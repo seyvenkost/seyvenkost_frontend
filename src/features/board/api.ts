@@ -11,7 +11,8 @@ export const useSummary = () =>
   useQuery({ queryKey: keys.summary(), queryFn: api.getSummary, refetchInterval: BOARD_REFRESH });
 export const useActions = () =>
   useQuery({ queryKey: keys.actions(), queryFn: api.getActions, refetchInterval: BOARD_REFRESH });
-export const useSettings = () => useQuery({ queryKey: keys.settings(), queryFn: api.getSettings, staleTime: 60_000 });
+export const useSettings = () =>
+  useQuery({ queryKey: keys.settings(), queryFn: api.getSettings, staleTime: 60_000 });
 export const useInvoice = (id: string | undefined) =>
   useQuery({ queryKey: keys.invoices.detail(id ?? ""), queryFn: () => api.getInvoice(id!), enabled: !!id });
 export const useRoomAccessLogs = (room: string | undefined) =>
@@ -54,8 +55,14 @@ export const useSetPowerHold = () =>
     api.setPowerHold(v.leaseId, v.hold),
   );
 export const useUpdateRoom = () =>
-  useOperationalMutation((v: { code: string; status?: RoomStatus; monthly_price?: number; type_name?: string }) =>
-    api.updateRoom(v.code, v),
+  useOperationalMutation(
+    (v: {
+      code: string;
+      status?: RoomStatus;
+      monthly_price?: number;
+      type_name?: string;
+      capacity?: number;
+    }) => api.updateRoom(v.code, v),
   );
 
 export function useUnlockDoor() {

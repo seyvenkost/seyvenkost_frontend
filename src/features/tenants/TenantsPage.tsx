@@ -7,6 +7,7 @@ import { keys } from "@/api/keys";
 import { Badge, ButtonLink, EmptyState, ErrorState, Input, LoadingBlock, PageHeader } from "@/components/ui";
 import { formatRupiah } from "@/lib/money";
 import { formatShort } from "@/lib/date";
+import { ktpComplete } from "@/lib/ktp";
 
 export function TenantsPage() {
   const [q, setQ] = useState("");
@@ -51,7 +52,8 @@ export function TenantsPage() {
                 <th>Kamar</th>
                 <th>Nama</th>
                 <th>Nomor HP</th>
-                <th>Pekerjaan</th>
+                <th>Orang</th>
+                <th>KTP</th>
                 <th>Mulai</th>
                 <th className="text-right">Tunggakan</th>
               </tr>
@@ -72,10 +74,28 @@ export function TenantsPage() {
                     </Link>
                   </td>
                   <td className="num">{t.phone}</td>
-                  <td>{t.occupation || "–"}</td>
+                  <td className="num">
+                    {t.active_lease
+                      ? `${1 + t.active_lease.occupants.length} dari ${t.active_lease.room_capacity}`
+                      : "–"}
+                  </td>
+                  <td>
+                    {ktpComplete(t.ktp) &&
+                    (t.active_lease?.occupants ?? []).every((o) => o.ktp.nik.length === 16) ? (
+                      <Badge tone="paid">Lengkap</Badge>
+                    ) : t.ktp ? (
+                      <Badge tone="due">Belum lengkap</Badge>
+                    ) : (
+                      <Badge tone="late">Belum ada</Badge>
+                    )}
+                  </td>
                   <td>{t.active_lease ? formatShort(t.active_lease.start_date) : "–"}</td>
                   <td className="num text-right">
-                    {t.arrears > 0 ? <span className="font-semibold text-late-ink">{formatRupiah(t.arrears)}</span> : "–"}
+                    {t.arrears > 0 ? (
+                      <span className="font-semibold text-late-ink">{formatRupiah(t.arrears)}</span>
+                    ) : (
+                      "–"
+                    )}
                   </td>
                 </tr>
               ))}

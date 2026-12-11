@@ -11,10 +11,14 @@ import type {
   AccessMethod,
   BankAccount,
   FloorPlanFloor,
+  Gender,
+  IdentityCard,
   InvoiceItem,
   InvoiceStatus,
   LeaseCharge,
   LeaseStatus,
+  Occupant,
+  OccupantRelation,
   PaymentMethod,
   PaymentStatus,
   Permission,
@@ -42,6 +46,7 @@ export interface DbRoom {
   type_name: string;
   monthly_price: number;
   status: RoomStatus;
+  capacity: number;
 }
 export interface DbTenant {
   id: string;
@@ -50,6 +55,7 @@ export interface DbTenant {
   email: string | null;
   occupation: string;
   emergency_contact: string;
+  ktp: IdentityCard | null;
 }
 export interface DbLease {
   id: string;
@@ -63,6 +69,7 @@ export interface DbLease {
   status: LeaseStatus;
   charges: LeaseCharge[];
   hold: { until_date: string; reason: string } | null;
+  occupants: Occupant[];
 }
 export interface DbInvoice {
   id: string;
@@ -202,6 +209,104 @@ export function proofImage(name: string, amount: string, bank: string, when: str
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
+/** Kamar besar muat 3 orang, kamar standar 2. */
+const capacityOf = (type: string) => (/besar|keluarga/i.test(type) ? 3 : 2);
+
+/* ---------- data KTP dummy ---------- */
+
+const FEMALE = new Set(
+  "Dewi Sinta Rina Nadia Laras Putri Maya Ayu Citra Intan Kirana Mega Nanda Rara Tia Vina Alya Lina Hana Sari".split(
+    " ",
+  ),
+);
+const PLACES = [
+  "Jakarta",
+  "Bandung",
+  "Bogor",
+  "Semarang",
+  "Surabaya",
+  "Medan",
+  "Yogyakarta",
+  "Palembang",
+  "Makassar",
+  "Malang",
+];
+const STREETS = [
+  "Jl. Kemuning",
+  "Jl. Cempaka",
+  "Jl. Flamboyan",
+  "Jl. Mawar",
+  "Jl. Dahlia",
+  "Jl. Teratai",
+  "Jl. Seroja",
+];
+
+/** Gambar kartu identitas palsu (SVG), jelas bertanda contoh. */
+export function idCardImage(name: string, nik: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="428" height="270" viewBox="0 0 428 270"><rect width="428" height="270" rx="16" fill="#dfe8f3"/><rect width="428" height="44" rx="16" fill="#9bb6d6"/><rect y="28" width="428" height="16" fill="#9bb6d6"/><text x="20" y="29" font-family="sans-serif" font-size="14" font-weight="700" fill="#15213b">KARTU IDENTITAS · CONTOH DATA DUMMY</text><g font-family="monospace" font-size="15" fill="#15213b"><text x="20" y="80">NIK  ${nik}</text></g><g font-family="sans-serif" font-size="13" fill="#2b3a55"><text x="20" y="112">Nama</text><text x="96" y="112" font-weight="700">${name.toUpperCase()}</text><text x="20" y="138">Status</text><text x="96" y="138">Bukan dokumen asli</text></g><rect x="318" y="66" width="88" height="112" rx="8" fill="#c3d2e6"/><circle cx="362" cy="106" r="20" fill="#9bb6d6"/><rect x="334" y="134" width="56" height="34" rx="17" fill="#9bb6d6"/><text x="214" y="246" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5b6475">Contoh untuk mode dummy SiKost</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** NIK dummy yang lolos validasi: wilayah + DDMMYY (perempuan DD+40) + nomor urut. */
+function dummyNik(region: string, birth: string, gender: Gender, n: number): string {
+  const [y, m, d] = birth.split("-");
+  const dd = Number(d) + (gender === "P" ? 40 : 0);
+  return `${region}${pad(dd)}${m}${y.slice(2)}${pad(n, 4)}`;
+}
+
+function dummyKtp(
+  name: string,
+  region: string,
+  i: number,
+  opts: { birth?: string; gender?: Gender; photo?: boolean } = {},
+): IdentityCard {
+  const gender = opts.gender ?? (FEMALE.has(name.split(" ")[0]) ? "P" : "L");
+  const birth =
+    opts.birth ?? `${1994 + ((i * 3) % 11)}-${pad(1 + ((i * 5) % 12))}-${pad(1 + ((i * 7) % 27))}`;
+  const nik = dummyNik(region, birth, gender, 1 + i);
+  return {
+    nik,
+    full_name: name.toUpperCase(),
+    birth_place: PLACES[i % PLACES.length],
+    birth_date: birth,
+    gender,
+    address: `${STREETS[i % STREETS.length]} No. ${3 + ((i * 4) % 40)}, RT 0${1 + (i % 9)}/RW 0${1 + (i % 5)}, ${PLACES[(i + 3) % PLACES.length]}`,
+    photo_url: opts.photo === false ? null : idCardImage(name, nik),
+  };
+}
+
+interface ExtraOccupant {
+  room: string;
+  name: string;
+  relation: OccupantRelation;
+  phone?: string;
+  birth?: string;
+  gender?: Gender;
+  photo?: boolean;
+}
+
+/**
+ * Lengkapi kost dengan data KTP penghuni dan orang sekamar.
+ * `missingKtp`: penghuni lama yang KTP-nya belum diinput (supaya terlihat di daftar).
+ */
+function withIdentity(d: Db, region: string, extras: ExtraOccupant[], missingKtp: string[] = []): Db {
+  d.tenants.forEach((t, i) => {
+    t.ktp = missingKtp.includes(t.id) ? null : dummyKtp(t.name, region, i);
+  });
+  extras.forEach((x, j) => {
+    const l = d.leases.find((le) => le.room_code === x.room && le.status === "active");
+    if (!l) return;
+    l.occupants.push({
+      id: newId("oc"),
+      name: x.name,
+      phone: x.phone ?? null,
+      relation: x.relation,
+      ktp: dummyKtp(x.name, region, 50 + j, { birth: x.birth, gender: x.gender, photo: x.photo }),
+    });
+  });
+  return d;
+}
+
 function seed(): Db {
   const rooms: DbRoom[] = (
     [
@@ -223,6 +328,7 @@ function seed(): Db {
     type_name,
     monthly_price,
     status: "vacant" as RoomStatus,
+    capacity: capacityOf(type_name),
   }));
 
   const T = (id: string, name: string, phone: string, occupation: string, emergency = ""): DbTenant => ({
@@ -232,6 +338,7 @@ function seed(): Db {
     email: null,
     occupation,
     emergency_contact: emergency,
+    ktp: null,
   });
   const tenants = [
     T("t1", "Dewi Anggraini", "+6281211110001", "Mahasiswi BINUS", "Ibu Ratna, +628129990001"),
@@ -266,6 +373,7 @@ function seed(): Db {
     status: "active",
     charges,
     hold: null,
+    occupants: [],
   });
   const leases = [
     L("l1", "01", "t1", "2025-08-01", 1200000, 1, 500000),
@@ -697,6 +805,7 @@ function seedAdminKost(cfg: AdminKostConfig): Db {
         type_name,
         monthly_price,
         status: state === "vacant" ? "vacant" : state === "maint" ? "maintenance" : "occupied",
+        capacity: capacityOf(type_name),
       });
       if (state === "vacant" || state === "maint") continue;
       const [name, occupation] = cfg.tenants[ti % cfg.tenants.length];
@@ -708,6 +817,7 @@ function seedAdminKost(cfg: AdminKostConfig): Db {
         email: null,
         occupation,
         emergency_contact: "",
+        ktp: null,
       });
       ti++;
       const dueDay = DEC_DUE[state];
@@ -723,6 +833,7 @@ function seedAdminKost(cfg: AdminKostConfig): Db {
         status: "active",
         charges: [],
         hold: null,
+        occupants: [],
       };
       leases.push(lease);
 
@@ -933,120 +1044,150 @@ export const PROPERTY_IDS = ["prop-1", "prop-2", "prop-3", "prop-4"] as const;
 
 function seedAll(): Record<string, Db> {
   return {
-    "prop-1": seed(),
-    "prop-2": seedAdminKost({
-      name: "Kost Melati",
-      address: "Jl. Anggrek Cendrawasih 7, Palmerah",
-      bank: { bank: "BCA", number: "1234567891", holder: "Lavinia" },
-      floors: [
+    "prop-1": withIdentity(
+      seed(),
+      "317305",
+      [
+        { room: "02", name: "Andi Nugroho", relation: "saudara", phone: "+6281211120002" },
+        { room: "03", name: "Bayu Purnama", relation: "pasangan", phone: "+6281211120003" },
+        // Anak: NIK dari Kartu Keluarga, belum punya KTP sendiri.
         {
-          floor: 1,
-          rooms: [
-            ["A1", "Standar kipas", 950000, "paid"],
-            ["A2", "Standar kipas", 950000, "paid"],
-            ["A3", "Standar AC", 1100000, "late"],
-            ["A4", "Standar AC", 1100000, "cash"],
-            ["A5", "Standar kipas", 950000, "pending"],
-          ],
-          utility: "Kamar mandi bersama",
-          stairs: "Tangga ke lantai 2",
-        },
-        {
-          floor: 2,
-          rooms: [
-            ["B1", "Standar AC", 1100000, "paid"],
-            ["B2", "Standar AC", 1100000, "due"],
-            ["B3", "Standar kipas", 950000, "vacant"],
-            ["B4", "Standar AC", 1100000, "paid"],
-            ["B5", "Standar AC", 1100000, "paid"],
-          ],
-          utility: "Jemuran",
-          stairs: "Tangga turun",
+          room: "03",
+          name: "Alya Purnama",
+          relation: "anak",
+          birth: "2019-06-05",
+          gender: "P",
+          photo: false,
         },
       ],
-      tenants: [
-        ["Andi Wijaya", "Mahasiswa"],
-        ["Putri Lestari", "Mahasiswi"],
-        ["Rizky Ramadhan", "Karyawan swasta"],
-        ["Maya Sari", "Kasir"],
-        ["Hendra Gunawan", "Ojek daring"],
-        ["Ayu Kartika", "Mahasiswi"],
-        ["Bima Prakoso", "Karyawan swasta"],
-        ["Citra Dewi", "Guru les"],
-      ],
-      ticket: { room: "A3", title: "Pintu lemari lepas", category: "Perabot" },
-    }),
-    "prop-3": seedAdminKost({
-      name: "Kost Kenanga",
-      address: "Jl. Kebon Jeruk Indah 21, Kebon Jeruk",
-      bank: { bank: "Mandiri", number: "1370012345678", holder: "Lavinia" },
-      floors: [
-        {
-          floor: 1,
-          rooms: [
-            ["01", "Standar AC", 1300000, "paid"],
-            ["02", "Standar AC", 1300000, "paid"],
-            ["03", "Besar, KM dalam", 1600000, "paid"],
-            ["04", "Standar AC", 1300000, "due"],
-            ["05", "Standar AC", 1300000, "paid"],
-            ["06", "Besar, KM dalam", 1600000, "late"],
-          ],
-          utility: "",
-          stairs: "Tangga ke lantai 2",
-        },
-        {
-          floor: 2,
-          rooms: [
-            ["07", "Standar AC", 1300000, "paid"],
-            ["08", "Standar AC", 1300000, "maint"],
-            ["09", "Standar AC", 1300000, "paid"],
-            ["10", "Standar AC", 1300000, "paid"],
-            ["11", "Standar AC", 1300000, "cash"],
-          ],
-          utility: "Dapur bersama",
-          stairs: "Tangga turun",
-        },
-      ],
-      tenants: [
-        ["Galih Saputra", "Karyawan bank"],
-        ["Intan Permata", "Perawat"],
-        ["Joko Santoso", "Karyawan swasta"],
-        ["Kirana Ayu", "Desainer"],
-        ["Lukman Hakim", "Programmer"],
-        ["Mega Utami", "Akuntan"],
-        ["Nanda Pratiwi", "Mahasiswi S2"],
-        ["Oki Firmansyah", "Karyawan swasta"],
-        ["Rara Anindya", "Apoteker"],
-      ],
-      ticket: { room: "06", title: "Air kamar mandi tidak mengalir", category: "Air", urgent: true },
-    }),
-    "prop-4": seedAdminKost({
-      name: "Kost Anggrek",
-      address: "Jl. Rawa Belong 3, Kemanggisan",
-      bank: { bank: "BRI", number: "034501000123456", holder: "Lavinia" },
-      floors: [
-        {
-          floor: 1,
-          rooms: [
-            ["1", "Standar kipas", 850000, "paid"],
-            ["2", "Standar kipas", 850000, "paid"],
-            ["3", "Standar kipas", 850000, "vacant"],
-            ["4", "Standar kipas", 850000, "pending"],
-            ["5", "Standar kipas", 850000, "late"],
-            ["6", "Standar kipas", 850000, "paid"],
-          ],
-          utility: "",
-          stairs: "Tangga ke dak jemuran",
-        },
-      ],
-      tenants: [
-        ["Satria Nugraha", "Mahasiswa"],
-        ["Tia Rahmawati", "Mahasiswi"],
-        ["Umar Faruq", "Mahasiswa"],
-        ["Vina Melati", "Mahasiswi"],
-        ["Wahyu Adi", "Mahasiswa"],
-      ],
-    }),
+      ["t9"],
+    ),
+    "prop-2": withIdentity(
+      seedAdminKost({
+        name: "Kost Melati",
+        address: "Jl. Anggrek Cendrawasih 7, Palmerah",
+        bank: { bank: "BCA", number: "1234567891", holder: "Lavinia" },
+        floors: [
+          {
+            floor: 1,
+            rooms: [
+              ["A1", "Standar kipas", 950000, "paid"],
+              ["A2", "Standar kipas", 950000, "paid"],
+              ["A3", "Standar AC", 1100000, "late"],
+              ["A4", "Standar AC", 1100000, "cash"],
+              ["A5", "Standar kipas", 950000, "pending"],
+            ],
+            utility: "Kamar mandi bersama",
+            stairs: "Tangga ke lantai 2",
+          },
+          {
+            floor: 2,
+            rooms: [
+              ["B1", "Standar AC", 1100000, "paid"],
+              ["B2", "Standar AC", 1100000, "due"],
+              ["B3", "Standar kipas", 950000, "vacant"],
+              ["B4", "Standar AC", 1100000, "paid"],
+              ["B5", "Standar AC", 1100000, "paid"],
+            ],
+            utility: "Jemuran",
+            stairs: "Tangga turun",
+          },
+        ],
+        tenants: [
+          ["Andi Wijaya", "Mahasiswa"],
+          ["Putri Lestari", "Mahasiswi"],
+          ["Rizky Ramadhan", "Karyawan swasta"],
+          ["Maya Sari", "Kasir"],
+          ["Hendra Gunawan", "Ojek daring"],
+          ["Ayu Kartika", "Mahasiswi"],
+          ["Bima Prakoso", "Karyawan swasta"],
+          ["Citra Dewi", "Guru les"],
+        ],
+        ticket: { room: "A3", title: "Pintu lemari lepas", category: "Perabot" },
+      }),
+      "317306",
+      [{ room: "B4", name: "Lina Kartika", relation: "teman", phone: "+6281233410004" }],
+      ["tA5"],
+    ),
+    "prop-3": withIdentity(
+      seedAdminKost({
+        name: "Kost Kenanga",
+        address: "Jl. Kebon Jeruk Indah 21, Kebon Jeruk",
+        bank: { bank: "Mandiri", number: "1370012345678", holder: "Lavinia" },
+        floors: [
+          {
+            floor: 1,
+            rooms: [
+              ["01", "Standar AC", 1300000, "paid"],
+              ["02", "Standar AC", 1300000, "paid"],
+              ["03", "Besar, KM dalam", 1600000, "paid"],
+              ["04", "Standar AC", 1300000, "due"],
+              ["05", "Standar AC", 1300000, "paid"],
+              ["06", "Besar, KM dalam", 1600000, "late"],
+            ],
+            utility: "",
+            stairs: "Tangga ke lantai 2",
+          },
+          {
+            floor: 2,
+            rooms: [
+              ["07", "Standar AC", 1300000, "paid"],
+              ["08", "Standar AC", 1300000, "maint"],
+              ["09", "Standar AC", 1300000, "paid"],
+              ["10", "Standar AC", 1300000, "paid"],
+              ["11", "Standar AC", 1300000, "cash"],
+            ],
+            utility: "Dapur bersama",
+            stairs: "Tangga turun",
+          },
+        ],
+        tenants: [
+          ["Galih Saputra", "Karyawan bank"],
+          ["Intan Permata", "Perawat"],
+          ["Joko Santoso", "Karyawan swasta"],
+          ["Kirana Ayu", "Desainer"],
+          ["Lukman Hakim", "Programmer"],
+          ["Mega Utami", "Akuntan"],
+          ["Nanda Pratiwi", "Mahasiswi S2"],
+          ["Oki Firmansyah", "Karyawan swasta"],
+          ["Rara Anindya", "Apoteker"],
+        ],
+        ticket: { room: "06", title: "Air kamar mandi tidak mengalir", category: "Air", urgent: true },
+      }),
+      "317307",
+      [{ room: "03", name: "Hana Santoso", relation: "pasangan", phone: "+6281233420003" }],
+    ),
+    "prop-4": withIdentity(
+      seedAdminKost({
+        name: "Kost Anggrek",
+        address: "Jl. Rawa Belong 3, Kemanggisan",
+        bank: { bank: "BRI", number: "034501000123456", holder: "Lavinia" },
+        floors: [
+          {
+            floor: 1,
+            rooms: [
+              ["1", "Standar kipas", 850000, "paid"],
+              ["2", "Standar kipas", 850000, "paid"],
+              ["3", "Standar kipas", 850000, "vacant"],
+              ["4", "Standar kipas", 850000, "pending"],
+              ["5", "Standar kipas", 850000, "late"],
+              ["6", "Standar kipas", 850000, "paid"],
+            ],
+            utility: "",
+            stairs: "Tangga ke dak jemuran",
+          },
+        ],
+        tenants: [
+          ["Satria Nugraha", "Mahasiswa"],
+          ["Tia Rahmawati", "Mahasiswi"],
+          ["Umar Faruq", "Mahasiswa"],
+          ["Vina Melati", "Mahasiswi"],
+          ["Wahyu Adi", "Mahasiswa"],
+        ],
+      }),
+      "317308",
+      [],
+    ),
   };
 }
 
