@@ -513,6 +513,52 @@
       radial-gradient(30% 30% at 74% 62%, rgb(185 222 255 / 38%), transparent 70%);
     animation: lp-drift 22s ease-in-out infinite alternate;
   }
+  /* Form & tombol halaman masuk (gaya halaman depan) */
+  .lp-pill-primary {
+    background: linear-gradient(180deg, #63aaf0, #3b7fd0);
+    color: #fff;
+    box-shadow: 0 12px 24px -12px rgb(59 127 208 / 60%);
+  }
+  .lp-pill-primary:hover {
+    box-shadow: 0 16px 28px -12px rgb(59 127 208 / 70%);
+  }
+  .lp-pill-primary:disabled {
+    opacity: 0.7;
+    transform: none;
+    cursor: progress;
+  }
+  .lp-label {
+    display: block;
+    margin-bottom: 7px;
+    color: #0f1e33;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .lp-input {
+    width: 100%;
+    height: 50px;
+    padding: 0 16px;
+    border: 1.5px solid #dbe6f2;
+    border-radius: 14px;
+    background: #fff;
+    color: #0f1e33;
+    font-size: 15px;
+    transition:
+      border-color 160ms,
+      box-shadow 160ms;
+  }
+  .lp-input:hover {
+    border-color: #c4d6ea;
+  }
+  .lp-input:focus {
+    outline: none;
+    border-color: #4f97e2;
+    box-shadow: 0 0 0 4px rgb(79 151 226 / 15%);
+  }
+  .lp-grow {
+    animation: lp-grow 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
   /* Animasi halaman depan */
   .lp-in {
     animation: lp-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -565,6 +611,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .lp-in,
+    .lp-grow,
     .lp-float,
     .lp-hero::before,
     .lp details[open] > p {
@@ -1165,5 +1212,10 @@
 @keyframes lp-float {
   50% {
     transform: translateY(-12px);
+  }
+}
+@keyframes lp-grow {
+  from {
+    width: 0;
   }
 }
