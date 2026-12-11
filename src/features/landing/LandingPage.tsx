@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { LandingNav, SECTIONS } from "./LandingNav";
 import { LineMark } from "./art";
+import { useSmoothAnchors } from "./smoothScroll";
 
 /**
  * Halaman depan untuk pengunjung yang belum masuk (path "/").
@@ -217,6 +218,7 @@ const FAQ = [
 export function LandingPage() {
   const root = useRef<HTMLDivElement>(null);
   useReveal(root);
+  useSmoothAnchors(root);
   return (
     <div className="lp" ref={root}>
       <LandingNav />
