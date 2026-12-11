@@ -456,6 +456,161 @@
     background: var(--color-late-soft);
     color: var(--color-late-ink);
   }
+  /* Navbar halaman depan (pola NALAR): selebar layar di puncak, pil melayang setelah digulir. */
+  .landing-nav {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 16px 44px;
+    border: 1px solid transparent;
+    border-bottom-color: rgb(228 224 215 / 70%);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--color-wall) 90%, transparent);
+    backdrop-filter: blur(16px);
+    transition-property:
+      top, width, max-width, padding, border-radius, border-color, background-color, box-shadow, translate;
+    transition-duration: 400ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .landing-nav[data-scrolled="true"] {
+    top: 14px;
+    width: calc(100% - 36px);
+    max-width: 1100px;
+    padding: 8px 10px 8px 22px;
+    border-color: rgb(35 64 214 / 12%);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 95%);
+    box-shadow:
+      0 14px 34px -8px rgb(35 64 214 / 16%),
+      0 2px 8px rgb(35 64 214 / 4%);
+    backdrop-filter: blur(20px);
+  }
+  .landing-nav[data-hidden="true"] {
+    translate: -50% calc(-100% - 24px);
+  }
+  .landing-nav:focus-within {
+    translate: -50% 0;
+  }
+  .landing-nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .landing-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--color-ink);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    transition: font-size 300ms ease;
+  }
+  .landing-nav[data-scrolled="true"] .landing-brand {
+    font-size: 19px;
+  }
+  .landing-tray {
+    display: flex;
+    gap: 2px;
+    margin: 0;
+    padding: 3px 4px;
+    list-style: none;
+    border: 1px solid rgb(35 64 214 / 6%);
+    border-radius: 999px;
+    background: rgb(35 64 214 / 3%);
+  }
+  .landing-tab {
+    display: block;
+    padding: 7px 13px;
+    border-radius: 999px;
+    color: var(--color-ink-2);
+    font-size: 13.6px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      color 150ms,
+      background-color 150ms;
+  }
+  .landing-tab:hover {
+    color: var(--color-ink);
+    background: rgb(35 64 214 / 5%);
+  }
+  .landing-tab[aria-current="true"] {
+    color: var(--color-carbon);
+    background: rgb(35 64 214 / 9%);
+    font-weight: 700;
+  }
+  .landing-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: var(--color-carbon);
+    color: #fff;
+    font-size: 13.6px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 8px 18px -6px rgb(35 64 214 / 45%);
+    transition: background-color 150ms;
+  }
+  .landing-cta:hover {
+    background: var(--color-carbon-strong);
+  }
+  .landing-burger {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  @media (max-width: 600px) {
+    .landing-nav {
+      padding: 12px 18px;
+    }
+    .landing-nav[data-scrolled="true"] {
+      top: 10px;
+      width: calc(100% - 20px);
+      padding: 7px 7px 7px 14px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .landing-nav {
+      transition: none;
+    }
+  }
+  /* Judul bagian halaman depan */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-carbon);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
   /* Tab bentuk pil (Bulan/Hari/Minggu di referensi) */
   .seg {
     display: inline-flex;
