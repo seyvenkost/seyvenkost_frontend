@@ -37,7 +37,7 @@ function Guarded() {
 }
 
 /**
- * Kerangka web admin: panel menu navy terkunci di kiri (fixed), konten di atas latar krem
+ * Kerangka web admin: sidebar krem terkunci di kiri (fixed), konten di sebelah kanannya
  * dengan jarak kiri selebar panel. Di bawah 1024px panel diganti bilah atas + laci menu.
  */
 export function AppShell() {
@@ -52,7 +52,7 @@ export function AppShell() {
       </a>
       <Sidebar />
       <TopBar />
-      <main id="konten" className="min-w-0 flex-1 px-4 pt-5 pb-10 sm:px-6 lg:pt-6 lg:pr-8 lg:pl-[284px]">
+      <main id="konten" className="min-w-0 flex-1 px-4 pt-5 pb-10 sm:px-6 lg:pt-6 lg:pr-8 lg:pl-[288px]">
         <Guarded key={currentId} />
       </main>
     </div>

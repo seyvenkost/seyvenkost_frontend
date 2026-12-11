@@ -381,17 +381,7 @@
     padding: 1px 7px;
   }
 
-  /* Menu samping: panel navy yang menempel di kiri. Aktif = pil putih, tanpa gradasi atau glow. */
-  .side {
-    --side-ink: #ffffff;
-    --side-muted: rgba(255, 255, 255, 0.6);
-    --side-faint: rgba(255, 255, 255, 0.34);
-    --side-hover: rgba(255, 255, 255, 0.07);
-    --side-well: rgba(255, 255, 255, 0.06);
-    --side-line: rgba(255, 255, 255, 0.09);
-    background: var(--color-ink);
-    color: var(--side-ink);
-  }
+  /* Menu samping: menyatu dengan latar krem. Aktif = kartu putih yang sedikit timbul, sama seperti kartu konten. */
   .side-scroll {
     scrollbar-width: none;
   }
@@ -399,31 +389,31 @@
     display: none;
   }
   .side-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
     margin: 0 0 6px;
     padding: 0 12px;
-    color: var(--side-faint);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    color: var(--color-ink-3);
+    font-size: 12px;
+    font-weight: 500;
   }
-  .side-group::after {
-    content: "";
-    flex: 1;
-    border-top: 1px solid var(--side-line);
+  .side-card {
+    background: var(--color-paper);
+    border-radius: 16px;
+    box-shadow: var(--shadow-tile);
+    transition: box-shadow 120ms;
+  }
+  button.side-card:hover {
+    box-shadow:
+      0 1px 2px rgba(21, 33, 59, 0.06),
+      0 0 0 1px rgba(21, 33, 59, 0.14);
   }
   .side-link {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
     height: 40px;
     padding: 0 10px 0 12px;
     border-radius: 12px;
-    color: var(--side-muted);
+    color: var(--color-ink-2);
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
@@ -432,59 +422,41 @@
       color 120ms;
   }
   .side-link:hover {
-    background: var(--side-hover);
-    color: var(--side-ink);
-  }
-  .side-link:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 1px;
+    background: rgba(21, 33, 59, 0.045);
+    color: var(--color-ink);
   }
   .side-icon {
     flex: none;
-    color: currentColor;
-    opacity: 0.85;
+    color: var(--color-ink-3);
+    transition: color 120ms;
+  }
+  .side-link:hover .side-icon {
+    color: var(--color-ink-2);
   }
   .side-link[aria-current="page"] {
-    background: #fff;
+    background: var(--color-paper);
     color: var(--color-ink);
     font-weight: 700;
+    box-shadow: var(--shadow-tile);
   }
   .side-link[aria-current="page"] .side-icon {
-    opacity: 1;
     color: var(--color-carbon);
   }
   .side-count {
-    min-width: 20px;
+    min-width: 22px;
     height: 20px;
     padding: 0 6px;
     border-radius: 999px;
     display: inline-grid;
     place-items: center;
-    background: var(--color-carbon);
-    color: #fff;
-    font-size: 11px;
+    background: var(--color-carbon-wash);
+    color: var(--color-carbon-strong);
+    font-size: 11.5px;
     font-weight: 700;
   }
   .side-count-urgent {
-    background: var(--color-late);
-  }
-  .side-well {
-    background: var(--side-well);
-    border-radius: 16px;
-  }
-  /* Bilah kamar di pemilih kost: satu ruas per kamar terisi */
-  .room-bar {
-    display: flex;
-    gap: 3px;
-  }
-  .room-bar i {
-    flex: 1;
-    height: 5px;
-    border-radius: 2px;
-    background: rgba(255, 255, 255, 0.16);
-  }
-  .room-bar i.is-paid {
-    background: #4fd1a1;
+    background: var(--color-late-soft);
+    color: var(--color-late-ink);
   }
   /* Tab bentuk pil (Bulan/Hari/Minggu di referensi) */
   .seg {
