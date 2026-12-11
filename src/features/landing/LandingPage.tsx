@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import {
   ArrowRight,
@@ -28,6 +28,34 @@ function Container({ children, className = "" }: { children: ReactNode; classNam
   return <div className={`mx-auto w-full max-w-[1180px] px-6 sm:px-10 ${className}`}>{children}</div>;
 }
 
+/** Jeda animasi (ms) untuk elemen yang muncul berurutan. */
+const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+
+/** Elemen ber-atribut data-reveal muncul perlahan saat masuk layar. */
+function useReveal(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const els = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]"));
+    if (typeof IntersectionObserver === "undefined") {
+      els.forEach((el) => (el.dataset.shown = "true"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          (e.target as HTMLElement).dataset.shown = "true";
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px", threshold: 0.12 },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [ref]);
+}
+
 /* ---------- Fitur ---------- */
 
 const PHONE_ROWS = [
@@ -39,9 +67,9 @@ const PHONE_ROWS = [
 /** HP berisi layar papan SiKost, berdiri di depan lingkaran biru. */
 function PhoneOnCircle() {
   return (
-    <div className="relative mx-auto h-[540px] w-full max-w-[460px]" aria-hidden>
-      <div className="absolute inset-x-0 bottom-0 mx-auto aspect-square w-full max-w-[440px] rounded-full bg-[radial-gradient(circle_at_30%_30%,#9fd3fa,#4aa6ec_55%,#2a83d6)]" />
-      <div className="absolute top-0 left-1/2 w-[300px] -translate-x-1/2 overflow-hidden rounded-[34px] bg-[linear-gradient(170deg,#1d3f6e,#3f78b8_45%,#6cb6ee)] p-4 pb-0 text-white shadow-[0_30px_60px_-28px_rgba(10,35,80,0.6)]">
+    <div className="relative mx-auto h-[540px] w-full max-w-[460px]" aria-hidden data-reveal style={d(120)}>
+      <div className="absolute inset-x-0 bottom-0 mx-auto aspect-square w-full max-w-[440px] rounded-full bg-[radial-gradient(circle_at_30%_30%,#9fd3fa,#74b8f0_55%,#5a9ee6)]" />
+      <div className="lp-float absolute top-0 left-1/2 w-[300px] -translate-x-1/2 overflow-hidden rounded-[34px] bg-[linear-gradient(170deg,#3a6299,#5c90cc_45%,#8cc4f4)] p-4 pb-0 text-white shadow-[0_30px_60px_-28px_rgba(30,70,130,0.45)]">
         <div className="flex items-center justify-between">
           <ChevronLeft size={18} className="text-white/80" />
           <span className="text-[17px] font-semibold">Kost Melati</span>
@@ -143,7 +171,7 @@ const ROLES = [
     chip: "Semua kost",
     name: "Pemilik kost",
     role: "Admin: keuangan, staf, dan pengaturan",
-    bg: "bg-[radial-gradient(circle_at_30%_25%,#8fcbf7,#2b8de0_70%)]",
+    bg: "bg-[radial-gradient(circle_at_30%_25%,#8fcbf7,#4f97e2_70%)]",
   },
   {
     icon: <UserCog size={64} strokeWidth={1.1} />,
@@ -157,7 +185,7 @@ const ROLES = [
     chip: "Aplikasi HP",
     name: "Penghuni",
     role: "Tagihan, bukti bayar, pintu, dan laporan",
-    bg: "bg-[radial-gradient(circle_at_30%_25%,#9ccaf2,#1f5fae_80%)]",
+    bg: "bg-[radial-gradient(circle_at_30%_25%,#9ccaf2,#4a88d6_80%)]",
   },
 ];
 
@@ -187,8 +215,10 @@ const FAQ = [
 /* ---------- halaman ---------- */
 
 export function LandingPage() {
+  const root = useRef<HTMLDivElement>(null);
+  useReveal(root);
   return (
-    <div className="lp">
+    <div className="lp" ref={root}>
       <LandingNav />
 
       <div className="lp-sheet">
@@ -196,14 +226,20 @@ export function LandingPage() {
           {/* Beranda */}
           <section id="beranda" className="lp-hero scroll-mt-24">
             <div className="mx-auto flex max-w-[1180px] flex-col items-center px-6 pt-[150px] pb-[120px] text-center sm:px-10 lg:pt-[190px] lg:pb-[150px]">
-              <h1 className="lp-display max-w-[820px] text-[38px] sm:text-[56px] lg:text-[64px]">
+              <h1
+                style={d(80)}
+                className="lp-in lp-display max-w-[820px] text-[38px] sm:text-[56px] lg:text-[64px]"
+              >
                 Administrasi kost, <span className="sm:block">rapi dari satu denah.</span>
               </h1>
-              <p className="mt-6 max-w-[560px] text-[17px] leading-[1.65] text-white/85 sm:text-[18px]">
+              <p
+                style={d(220)}
+                className="lp-in mt-6 max-w-[560px] text-[17px] leading-[1.65] text-white sm:text-[18px]"
+              >
                 Tagihan, pembayaran, dan data penghuni dalam satu tempat. Untuk kost yang sudah digital maupun
                 yang belum.
               </p>
-              <div className="mt-10 flex flex-wrap justify-center gap-3">
+              <div style={d(360)} className="lp-in mt-10 flex flex-wrap justify-center gap-3">
                 <Link to="/login" className="lp-pill lp-pill-light">
                   Masuk ke SiKost <ArrowRight size={17} aria-hidden />
                 </Link>
@@ -217,10 +253,10 @@ export function LandingPage() {
           {/* Pengantar */}
           <section className="py-20 lg:py-28">
             <Container className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
-              <h2 className="lp-display text-[34px] text-[#55657a] sm:text-[44px]">
+              <h2 data-reveal className="lp-display text-[34px] text-[#55657a] sm:text-[44px]">
                 Aplikasi yang dibuat khusus, untuk urusan kost.
               </h2>
-              <div>
+              <div data-reveal style={d(140)}>
                 <p className="text-[21px] leading-[1.55] text-[#55657a] sm:text-[24px]">
                   Siapa yang sudah bayar, siapa yang telat, kamar mana yang kosong: semuanya terlihat dari
                   satu denah.
@@ -233,12 +269,15 @@ export function LandingPage() {
           {/* Fitur */}
           <section id="fitur" className="scroll-mt-24 bg-white py-20 lg:py-28">
             <Container>
-              <h2 className="lp-display mx-auto max-w-[900px] text-center text-[36px] sm:text-[52px] lg:text-[60px]">
+              <h2
+                data-reveal
+                className="lp-display mx-auto max-w-[900px] text-center text-[36px] sm:text-[52px] lg:text-[60px]"
+              >
                 Bagaimana SiKost membantu pemilik kost tiap bulan?
               </h2>
 
               <div className="mt-16 grid items-center gap-14 lg:grid-cols-[1fr_minmax(0,460px)_1fr] lg:gap-8">
-                <div className="max-w-[340px]">
+                <div className="max-w-[340px]" data-reveal>
                   <span className="lp-ring size-16">
                     <Receipt size={28} strokeWidth={1.6} aria-hidden />
                   </span>
@@ -256,7 +295,8 @@ export function LandingPage() {
                     <li
                       key={t.title}
                       className={`lp-tilt w-full max-w-[300px] ${t.rot} ${i > 0 ? "mt-3" : ""}`}
-                      style={{ zIndex: 3 - i }}
+                      data-reveal
+                      style={{ zIndex: 3 - i, ...d(200 + i * 120) }}
                     >
                       <span className="flex-none text-white/90" aria-hidden>
                         {t.icon}
@@ -271,8 +311,8 @@ export function LandingPage() {
               </div>
 
               <ul className="mt-20 grid gap-8 border-t border-[#e3ebf4] pt-10 md:grid-cols-3">
-                {MORE.map((m) => (
-                  <li key={m.title}>
+                {MORE.map((m, i) => (
+                  <li key={m.title} data-reveal style={d(i * 120)}>
                     <span className="lp-ring size-10" aria-hidden>
                       {m.icon}
                     </span>
@@ -287,7 +327,7 @@ export function LandingPage() {
           {/* Multi-kost */}
           <section id="multi-kost" className="lp-hero scroll-mt-24">
             <Container className="grid items-center gap-14 py-20 lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-20 lg:py-28">
-              <div className="order-2 lg:order-1">
+              <div className="order-2 lg:order-1" data-reveal style={d(160)}>
                 <div className="lp-glass p-5" aria-hidden>
                   <div className="flex items-baseline justify-between px-1 text-[13px] font-semibold text-white/80">
                     <span>Semua kost</span>
@@ -308,8 +348,8 @@ export function LandingPage() {
                         </div>
                         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#e2edf8]">
                           <div
-                            className="h-full rounded-full bg-[linear-gradient(90deg,#3b9ff0,#1769c2)]"
-                            style={{ width: `${(k.paid / k.total) * 100}%` }}
+                            className="lp-bar h-full rounded-full bg-[linear-gradient(90deg,#63aaf0,#3b7fd0)]"
+                            style={{ "--w": `${(k.paid / k.total) * 100}%` } as CSSProperties}
                           />
                         </div>
                       </li>
@@ -320,7 +360,7 @@ export function LandingPage() {
                   Kost berpintu digital dan kost administrasi saja tampil berdampingan di dasbor yang sama.
                 </p>
               </div>
-              <div className="order-1 lg:order-2">
+              <div className="order-1 lg:order-2" data-reveal>
                 <h2 className="lp-display text-[40px] sm:text-[54px] lg:text-[60px]">
                   Satu akun. <span className="block">Semua kost Anda.</span>{" "}
                   <span className="block text-[#cfe7ff]">Staf sesuai izin.</span>
@@ -336,14 +376,22 @@ export function LandingPage() {
           {/* Untuk siapa */}
           <section id="peran" className="scroll-mt-24 py-20 lg:py-28">
             <Container>
-              <h2 className="lp-display mx-auto max-w-[760px] text-center text-[36px] sm:text-[50px] lg:text-[56px]">
+              <h2
+                data-reveal
+                className="lp-display mx-auto max-w-[760px] text-center text-[36px] sm:text-[50px] lg:text-[56px]"
+              >
                 Dipakai bersama oleh pemilik, staf, dan penghuni.
               </h2>
               <ul className="mt-16 grid gap-14 sm:grid-cols-3 sm:gap-8">
-                {ROLES.map((r) => (
-                  <li key={r.name} className="flex flex-col items-center text-center">
+                {ROLES.map((r, i) => (
+                  <li
+                    key={r.name}
+                    data-reveal
+                    style={d(i * 140)}
+                    className="group flex flex-col items-center text-center"
+                  >
                     <div
-                      className={`relative grid size-[180px] place-items-center rounded-full text-white shadow-[0_24px_50px_-26px_rgba(20,80,160,0.6)] lg:size-[240px] ${r.bg}`}
+                      className={`lp-orb relative grid size-[180px] place-items-center rounded-full text-white shadow-[0_24px_50px_-26px_rgba(40,100,180,0.45)] lg:size-[240px] ${r.bg}`}
                       aria-hidden
                     >
                       {r.icon}
@@ -364,15 +412,20 @@ export function LandingPage() {
           {/* Tanya jawab */}
           <section id="tanya-jawab" className="scroll-mt-24 bg-white py-20 lg:py-28">
             <Container className="grid gap-12 lg:grid-cols-[minmax(0,380px)_1fr] lg:gap-20">
-              <div>
+              <div data-reveal>
                 <h2 className="lp-display text-[36px] sm:text-[48px]">Pertanyaan yang sering muncul.</h2>
                 <p className="mt-5 text-[16px] leading-[1.65] text-[#55657a]">
                   Dari pemilik kost sebelum mulai memakai SiKost.
                 </p>
               </div>
               <div className="flex flex-col gap-3">
-                {FAQ.map((f) => (
-                  <details key={f.q} className="group rounded-[22px] bg-[#eef4fa] px-5 sm:px-6">
+                {FAQ.map((f, i) => (
+                  <details
+                    key={f.q}
+                    data-reveal
+                    style={d(i * 90)}
+                    className="group rounded-[22px] bg-[#eef4fa] px-5 sm:px-6"
+                  >
                     <summary className="flex cursor-pointer list-none items-center gap-4 py-5 text-[16.5px] font-semibold [&::-webkit-details-marker]:hidden">
                       <span className="flex-1">{f.q}</span>
                       <span className="lp-ring size-9 flex-none transition-transform group-open:rotate-45">
@@ -388,7 +441,10 @@ export function LandingPage() {
 
           {/* Ajakan + kaki halaman */}
           <section className="lp-hero">
-            <div className="relative mx-auto flex max-w-[640px] flex-col items-center px-6 pt-24 pb-16 text-center">
+            <div
+              data-reveal
+              className="relative mx-auto flex max-w-[640px] flex-col items-center px-6 pt-24 pb-16 text-center"
+            >
               <LineMark size={48} />
               <h2 className="lp-display mt-8 text-[44px] sm:text-[60px]">
                 Siap merapikan <span className="block text-[#cfe7ff]">kost Anda?</span>

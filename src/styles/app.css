@@ -464,8 +464,8 @@
     --lp-ink: #0f1e33;
     --lp-ink-2: #55657a;
     --lp-ink-3: #93a1b3;
-    --lp-accent: #2b8de0;
-    --lp-accent-strong: #1769c2;
+    --lp-accent: #4f97e2;
+    --lp-accent-strong: #3b7fd0;
     --lp-soft: #cfe7ff;
     --lp-line: rgb(40 80 140 / 10%);
     min-height: 100vh;
@@ -493,10 +493,92 @@
   }
   /* Latar biru (beranda, multi-kost, ajakan): gradasi tenang, tanpa hiasan */
   .lp-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     color: #fff;
     background:
-      radial-gradient(70% 60% at 50% 0%, rgb(140 205 250 / 55%), transparent 70%),
-      linear-gradient(180deg, #2a7fdc, #3d97e8 60%, #4ea6ee);
+      radial-gradient(70% 60% at 50% 0%, rgb(200 230 255 / 50%), transparent 70%),
+      linear-gradient(180deg, #4a8ed8, #5f9fe3 55%, #7cb4ec);
+  }
+  /* Cahaya lembut yang bergerak pelan di latar biru */
+  .lp-hero::before {
+    content: "";
+    position: absolute;
+    inset: -25%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(28% 32% at 28% 32%, rgb(255 255 255 / 22%), transparent 70%),
+      radial-gradient(30% 30% at 74% 62%, rgb(185 222 255 / 38%), transparent 70%);
+    animation: lp-drift 22s ease-in-out infinite alternate;
+  }
+  /* Animasi halaman depan */
+  .lp-in {
+    animation: lp-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+  .lp [data-reveal] {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+      translate 0.35s ease,
+      box-shadow 0.35s ease;
+    transition-delay: var(--d, 0ms), var(--d, 0ms), 0ms, 0ms;
+  }
+  .lp [data-reveal][data-shown="true"] {
+    opacity: 1;
+    transform: none;
+  }
+  .lp-bar {
+    width: 0;
+    transition: width 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.4s;
+  }
+  [data-shown="true"] .lp-bar {
+    width: var(--w);
+  }
+  .lp-float {
+    animation: lp-float 7s ease-in-out infinite;
+  }
+  .lp-tilt:hover {
+    translate: -8px 0;
+    box-shadow: 0 28px 48px -22px rgb(40 100 180 / 45%);
+  }
+  .lp-orb {
+    transition:
+      scale 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.5s ease;
+  }
+  .group:hover .lp-orb {
+    scale: 1.05;
+  }
+  .lp-pill svg {
+    transition: translate 0.2s ease;
+  }
+  .lp-pill:hover svg {
+    translate: 3px 0;
+  }
+  .lp details[open] > p {
+    animation: lp-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lp-in,
+    .lp-float,
+    .lp-hero::before,
+    .lp details[open] > p {
+      animation: none;
+    }
+    .lp [data-reveal] {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+    .lp-bar {
+      width: var(--w);
+      transition: none;
+    }
   }
   .lp-display {
     font-weight: 700;
@@ -557,16 +639,16 @@
     color: #fff;
     background:
       radial-gradient(80% 120% at 100% 0%, rgb(170 205 250 / 55%), transparent 60%),
-      linear-gradient(120deg, #1f5fae, #3a9ae8 55%, #5ab4f2);
-    box-shadow: 0 22px 40px -20px rgb(20 70 150 / 40%);
+      linear-gradient(120deg, #4a88d6, #69aaee 55%, #8cc4f4);
+    box-shadow: 0 22px 40px -20px rgb(40 100 180 / 30%);
   }
   .lp-ring {
     display: grid;
     place-items: center;
     border-radius: 999px;
-    background: linear-gradient(160deg, #5ab4f2, #1769c2);
+    background: linear-gradient(160deg, #5ab4f2, #3b7fd0);
     color: #fff;
-    box-shadow: 0 12px 26px -12px rgb(23 105 194 / 55%);
+    box-shadow: 0 12px 26px -12px rgb(59 127 208 / 40%);
   }
 
   /* Navbar halaman depan: logo di tengah; di atas latar biru transparan, setelah digulir menjadi pil putih melayang. */
@@ -637,7 +719,7 @@
     font-weight: 700;
   }
   .landing-nav[data-scrolled="true"] .landing-tab[aria-current="true"] {
-    color: #1769c2;
+    color: #3b7fd0;
   }
   .landing-brand {
     display: inline-flex;
@@ -671,8 +753,8 @@
     background: rgb(255 255 255 / 28%);
   }
   .landing-nav[data-scrolled="true"] .landing-cta {
-    background: linear-gradient(180deg, #3b9ff0, #1769c2);
-    box-shadow: 0 8px 18px -8px rgb(23 105 194 / 55%);
+    background: linear-gradient(180deg, #63aaf0, #3b7fd0);
+    box-shadow: 0 8px 18px -8px rgb(59 127 208 / 40%);
   }
   @media (max-width: 767px) {
     .landing-nav {
@@ -1057,5 +1139,31 @@
 @media (max-width: 860px) {
   .kanban {
     grid-template-columns: 1fr;
+  }
+}
+
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes lp-drift {
+  from {
+    transform: translate3d(-4%, -3%, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(4%, 3%, 0) rotate(10deg);
+  }
+}
+@keyframes lp-float {
+  50% {
+    transform: translateY(-12px);
   }
 }
