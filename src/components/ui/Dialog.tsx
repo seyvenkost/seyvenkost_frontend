@@ -15,9 +15,9 @@ export function Dialog({ open, onOpenChange, title, description, children, width
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(3,7,98,0.22)] backdrop-blur-[2px]" />
+        <RD.Overlay className="fixed inset-0 z-50 bg-[rgba(28,29,42,0.22)] backdrop-blur-[2px]" />
         <RD.Content
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[var(--radius-sheet)] border border-white/80 bg-paper p-6 shadow-[0_24px_60px_rgba(3,7,98,0.16),0_0_0_1px_rgba(3,7,98,0.05)]"
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[var(--radius-sheet)] border border-white/80 bg-paper p-6 shadow-[0_24px_60px_rgba(28,29,42,0.16),0_0_0_1px_rgba(28,29,42,0.05)]"
           style={{ maxWidth: width }}
         >
           <div className="mb-1.5 flex items-start justify-between gap-4">

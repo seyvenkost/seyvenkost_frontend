@@ -1,31 +1,31 @@
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 /*
- * Token desain. Mengikuti halaman login: latar langit biru, lembar & kartu putih dengan garis tipis,
- * input berisi abu kebiruan, tombol utama navy pekat (kotak membulat, bukan pil), tombol sekunder
- * putih seperti ubin ikon. Warna mencolok hanya untuk status bayar. Struktur & komponen tetap docs/09.
+ * Token desain. Dasbor: sidebar putih, latar abu terang, kartu putih tanpa garis dengan bayangan
+ * sangat tipis, aksen indigo, teks hampir hitam, Plus Jakarta Sans. Kartu ringkasan status memakai
+ * gradasi cerah sesuai warna status. Login & halaman depan memakai latar langit (komponen Sky).
  */
 @theme {
-  --font-sans: "Montserrat", system-ui, sans-serif;
-  --font-display: "Montserrat", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
 
-  --color-wall: #e4f1fb;
+  --color-wall: #f4f5fa;
   --color-paper: #ffffff;
-  --color-surface-2: #f1f5fb;
-  --color-ink: #030762;
-  --color-ink-2: #5b60a3;
-  --color-ink-3: #a1a6d6;
-  --color-rule: #e2e8f3;
-  --color-carbon: #2128bd;
-  --color-carbon-strong: #0019ac;
-  --color-carbon-wash: #e9effc;
+  --color-surface-2: #f7f8fc;
+  --color-ink: #1c1d2a;
+  --color-ink-2: #6c6f82;
+  --color-ink-3: #a7aabb;
+  --color-rule: #eceef5;
+  --color-carbon: #5b5bf0;
+  --color-carbon-strong: #4646d6;
+  --color-carbon-wash: #efeffe;
   --color-bright: #005ffe;
 
   --color-paid: #18a46b;
   --color-due: #ffcc57;
   --color-late: #f0584a;
-  --color-pending: #2128bd;
+  --color-pending: #5b5bf0;
   --color-maint: #e9d6c3;
   --color-paid-soft: #dcf5ea;
   --color-paid-ink: #0b6a43;
@@ -34,27 +34,27 @@
   --color-late-soft: #ffe5e3;
   --color-late-ink: #c0352a;
   --color-late-hatch: #ffcbc5;
-  --color-pending-soft: #dde6ff;
-  --color-pending-ink: #2128bd;
+  --color-pending-soft: #e7e7fe;
+  --color-pending-ink: #4343c9;
   --color-maint-soft: #fdf0e5;
   --color-maint-ink: #7a5a3c;
   --color-maint-hatch: #f5dfca;
   --color-power-off: #ffe5e3;
-  --color-plan-wall: #d5e1f2;
+  --color-plan-wall: #e2e4ef;
 
   --radius-control: 12px;
   --radius-input: 12px;
   --radius-chip: 10px;
-  --radius-card: 20px;
-  --radius-panel: 20px;
-  --radius-sheet: 28px;
+  --radius-card: 16px;
+  --radius-panel: 16px;
+  --radius-sheet: 20px;
   --radius-plate: 7px;
 
-  --color-field: #eef2f9;
-  --shadow-soft: 0 24px 60px rgba(3, 7, 98, 0.08), 0 0 0 1px rgba(3, 7, 98, 0.05);
-  --shadow-tile: 0 4px 12px rgba(3, 7, 98, 0.07), 0 0 0 1px rgba(3, 7, 98, 0.06);
+  --color-field: #f3f4f9;
+  --shadow-soft: 0 1px 2px rgba(28, 29, 42, 0.04), 0 8px 24px rgba(28, 29, 42, 0.05);
+  --shadow-tile: 0 1px 2px rgba(28, 29, 42, 0.05), 0 0 0 1px rgba(28, 29, 42, 0.07);
   --gradient-sky: linear-gradient(180deg, #b4ddf6 0%, #d3ebfa 38%, #eef6fd 100%);
-  --gradient-ink: linear-gradient(180deg, #262b8a 0%, #030762 100%);
+  --gradient-ink: linear-gradient(180deg, #34364a 0%, #15161f 100%);
 }
 
 @layer base {
@@ -63,7 +63,7 @@
   }
   body {
     margin: 0;
-    background: var(--color-wall) var(--gradient-sky) fixed;
+    background: var(--color-wall);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 14px;
@@ -91,7 +91,7 @@
 @layer components {
   .font-display {
     font-weight: 700;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.02em;
   }
 
   /* Tombol (09 §6) */
@@ -124,16 +124,13 @@
     transform: scale(0.97);
   }
   .btn-primary {
-    background: var(--gradient-ink);
-    border-color: #02043f;
+    background: var(--color-carbon);
+    border-color: var(--color-carbon);
     color: #fff;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.18),
-      0 6px 14px rgba(3, 7, 98, 0.2);
+    box-shadow: 0 4px 12px rgba(91, 91, 240, 0.28);
   }
   .btn-primary:hover {
-    background: var(--gradient-ink);
-    filter: brightness(1.12);
+    background: var(--color-carbon-strong);
   }
   .btn-danger {
     background: var(--color-late-soft);
@@ -237,19 +234,16 @@
   /* Kartu & baris */
   .card {
     background: var(--color-paper);
-    border: 1px solid var(--color-rule);
+    border: 1px solid transparent;
     border-radius: var(--radius-card);
     padding: 20px 22px;
-    box-shadow: 0 1px 2px rgba(3, 7, 98, 0.04);
+    box-shadow: var(--shadow-soft);
   }
   /* Kartu gaya login: gradasi langit di atas, putih di bawah */
   .card-sky {
-    background: linear-gradient(180deg, #dcf2fd 0%, rgba(255, 255, 255, 0.98) 150px, #fff 100%);
-    border: 1px solid var(--color-rule);
-    border-radius: 24px;
-    box-shadow:
-      0 14px 36px rgba(3, 7, 98, 0.06),
-      0 1px 2px rgba(3, 7, 98, 0.04);
+    background: var(--color-paper);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-soft);
   }
   /* Ubin ikon putih (seperti ikon di atas kartu login) */
   .icon-tile {
@@ -296,8 +290,9 @@
   /* Tabel (09 §6) */
   .table-wrap {
     border: 1px solid var(--color-rule);
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     background: var(--color-paper);
+    box-shadow: var(--shadow-soft);
     overflow: auto;
   }
   .table {
@@ -390,43 +385,71 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
-    height: 36px;
+    gap: 12px;
+    height: 40px;
     padding: 0 10px 0 12px;
-    border-radius: 8px;
-    color: var(--color-ink);
+    border-radius: 10px;
+    color: var(--color-ink-2);
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
-    transition: background-color 120ms;
+    transition:
+      background-color 120ms,
+      color 120ms;
   }
   .side-link:hover {
-    background: rgba(255, 255, 255, 0.55);
+    background: var(--color-wall);
+    color: var(--color-ink);
   }
   .side-icon {
     flex: none;
     color: var(--color-ink-2);
   }
   .side-link[aria-current="page"] {
-    background: var(--color-paper);
-    color: var(--color-carbon);
-    font-weight: 600;
-    box-shadow:
-      0 1px 2px rgba(3, 7, 98, 0.06),
-      0 0 0 1px var(--color-rule);
-  }
-  .side-link[aria-current="page"]::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 9px;
-    bottom: 9px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: var(--color-carbon);
+    background: var(--color-wall);
+    color: var(--color-ink);
+    font-weight: 700;
   }
   .side-link[aria-current="page"] .side-icon {
-    color: var(--color-carbon);
+    color: var(--color-ink);
+  }
+  .side-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    display: inline-grid;
+    place-items: center;
+    background: var(--color-carbon);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .side-count-urgent {
+    background: var(--color-late);
+  }
+  /* Tab bentuk pil (Bulan/Hari/Minggu di referensi) */
+  .seg {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .seg button {
+    height: 34px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--color-paper);
+    box-shadow: var(--shadow-tile);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--color-carbon);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(91, 91, 240, 0.28);
   }
 
   /* Denah (09 §6 FloorPlan + RoomTile) */
@@ -442,9 +465,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: var(--color-paper);
-    border-radius: 14px;
-    box-shadow: var(--shadow-tile);
+    background: var(--color-surface-2);
+    border-radius: 12px;
   }
   /* Layar sempit: label lantai jadi baris di atas denah supaya kamar dapat lebar penuh. */
   @media (max-width: 600px) {
@@ -596,7 +618,7 @@
     width: 14px;
     height: 14px;
     border-radius: 4px;
-    box-shadow: inset 0 0 0 1px rgba(3, 7, 98, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(28, 29, 42, 0.1);
   }
 
   /* Kwitansi (09 §6) */
