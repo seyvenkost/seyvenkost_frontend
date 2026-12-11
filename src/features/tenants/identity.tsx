@@ -189,7 +189,7 @@ function PhotoInput({
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-[#cfcabf] bg-paper px-4 py-3.5 text-left hover:border-carbon"
+          className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-[#c4d2e2] bg-paper px-4 py-3.5 text-left hover:border-carbon"
         >
           <ImagePlus size={20} className="flex-none text-carbon" aria-hidden />
           <span className="text-[14px] font-semibold text-ink">Unggah foto KTP</span>

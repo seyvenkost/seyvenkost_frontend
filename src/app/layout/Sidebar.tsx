@@ -102,7 +102,7 @@ function PropertySwitcher({ onNavigate }: { onNavigate?: () => void }) {
         <ChevronsUpDown size={16} className="flex-none text-ink-3" aria-hidden />
       </button>
       {open ? (
-        <div className="absolute top-full right-0 left-0 z-40 mt-2 rounded-2xl bg-paper p-1.5 shadow-[0_16px_40px_-12px_rgba(21,33,59,0.28),0_0_0_1px_rgba(21,33,59,0.06)]">
+        <div className="absolute top-full right-0 left-0 z-40 mt-2 rounded-2xl bg-paper p-1.5 shadow-[0_16px_40px_-12px_rgba(15,30,51,0.28),0_0_0_1px_rgba(15,30,51,0.06)]">
           {isAdmin ? (
             <>
               <Link
@@ -229,7 +229,7 @@ function NavBody({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 /**
- * Sidebar krem yang terkunci di kiri (position: fixed): konten digulir, menu tidak.
+ * Sidebar biru muda yang terkunci di kiri (position: fixed): konten digulir, menu tidak.
  * Bila menu lebih tinggi dari layar, hanya daftar menunya yang digulir.
  */
 export function Sidebar() {
@@ -266,10 +266,10 @@ export function TopBar() {
           ) : null}
         </RD.Trigger>
         <RD.Portal>
-          <RD.Overlay className="fixed inset-0 z-40 bg-[rgba(21,33,59,0.28)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
+          <RD.Overlay className="fixed inset-0 z-40 bg-[rgba(15,30,51,0.28)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
           <RD.Content
             aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-50 flex w-[288px] max-w-[85vw] flex-col bg-wall px-4 pt-5 pb-4 shadow-[0_24px_60px_-20px_rgba(21,33,59,0.4)] data-[state=open]:animate-[drawer-in_200ms_ease-out]"
+            className="fixed inset-y-0 left-0 z-50 flex w-[288px] max-w-[85vw] flex-col bg-wall px-4 pt-5 pb-4 shadow-[0_24px_60px_-20px_rgba(15,30,51,0.4)] data-[state=open]:animate-[drawer-in_200ms_ease-out]"
           >
             <RD.Title className="sr-only">Menu</RD.Title>
             <nav aria-label="Menu utama" className="flex min-h-0 flex-1 flex-col gap-5">

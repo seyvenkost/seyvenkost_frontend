@@ -37,7 +37,7 @@ function Guarded() {
 }
 
 /**
- * Kerangka web admin: sidebar krem terkunci di kiri (fixed), konten di sebelah kanannya
+ * Kerangka web admin: sidebar biru muda terkunci di kiri (fixed), konten di sebelah kanannya
  * dengan jarak kiri selebar panel. Di bawah 1024px panel diganti bilah atas + laci menu.
  */
 export function AppShell() {

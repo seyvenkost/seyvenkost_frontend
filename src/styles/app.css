@@ -2,31 +2,30 @@
 @import "tailwindcss";
 
 /*
- * Token desain. Latar krem hangat, teks navy, satu aksen kobalt, tanpa gradasi dekoratif.
+ * Token desain, satu palet dengan halaman depan: latar biru muda, teks navy, aksen biru langit yang lembut.
  * Kartu putih besar dengan bayangan sangat halus; angka besar "3 dari 4" dan meteran titik
- * (satu titik = satu kamar). Warna mencolok hanya untuk status bayar. Login & halaman depan
- * memakai gaya yang sama dengan dasbor.
+ * (satu titik = satu kamar). Warna mencolok hanya untuk status bayar.
  */
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
 
-  --color-wall: #f5f3ee;
+  --color-wall: #eef4fa;
   --color-paper: #ffffff;
-  --color-surface-2: #f4f2ed;
-  --color-ink: #15213b;
-  --color-ink-2: #5b6475;
-  --color-ink-3: #9aa1ae;
-  --color-rule: #e8e5de;
-  --color-carbon: #2340d6;
-  --color-carbon-strong: #1a32b0;
-  --color-carbon-wash: #eaeefc;
-  --color-bright: #005ffe;
+  --color-surface-2: #f3f7fc;
+  --color-ink: #0f1e33;
+  --color-ink-2: #55657a;
+  --color-ink-3: #93a1b3;
+  --color-rule: #e3ebf4;
+  --color-carbon: #3b7fd0;
+  --color-carbon-strong: #2f6fc0;
+  --color-carbon-wash: #eaf3fc;
+  --color-bright: #4f97e2;
 
   --color-paid: #18a46b;
   --color-due: #ffcc57;
   --color-late: #f0584a;
-  --color-pending: #2340d6;
+  --color-pending: #3b7fd0;
   --color-maint: #e9d6c3;
   --color-paid-soft: #dcf5ea;
   --color-paid-ink: #0b6a43;
@@ -35,13 +34,13 @@
   --color-late-soft: #ffe5e3;
   --color-late-ink: #c0352a;
   --color-late-hatch: #ffcbc5;
-  --color-pending-soft: #e3e8fb;
-  --color-pending-ink: #1a32b0;
+  --color-pending-soft: #e4eefb;
+  --color-pending-ink: #2f5fb5;
   --color-maint-soft: #fdf0e5;
   --color-maint-ink: #7a5a3c;
   --color-maint-hatch: #f5dfca;
   --color-power-off: #ffe5e3;
-  --color-plan-wall: #e4e1d9;
+  --color-plan-wall: #dbe5f0;
 
   --radius-control: 999px;
   --radius-input: 12px;
@@ -51,9 +50,9 @@
   --radius-sheet: 24px;
   --radius-plate: 7px;
 
-  --color-field: #f4f2ed;
-  --shadow-soft: 0 1px 2px rgba(21, 33, 59, 0.04), 0 20px 40px -28px rgba(21, 33, 59, 0.18);
-  --shadow-tile: 0 1px 2px rgba(21, 33, 59, 0.05), 0 0 0 1px rgba(21, 33, 59, 0.08);
+  --color-field: #f3f7fc;
+  --shadow-soft: 0 1px 2px rgba(15, 30, 51, 0.04), 0 20px 40px -28px rgba(15, 30, 51, 0.18);
+  --shadow-tile: 0 1px 2px rgba(15, 30, 51, 0.05), 0 0 0 1px rgba(15, 30, 51, 0.08);
 }
 
 @layer base {
@@ -379,7 +378,7 @@
     padding: 1px 7px;
   }
 
-  /* Menu samping: menyatu dengan latar krem. Aktif = kartu putih yang sedikit timbul, sama seperti kartu konten. */
+  /* Menu samping: menyatu dengan latar biru muda. Aktif = kartu putih yang sedikit timbul, sama seperti kartu konten. */
   .side-scroll {
     scrollbar-width: none;
   }
@@ -401,8 +400,8 @@
   }
   button.side-card:hover {
     box-shadow:
-      0 1px 2px rgba(21, 33, 59, 0.06),
-      0 0 0 1px rgba(21, 33, 59, 0.14);
+      0 1px 2px rgba(15, 30, 51, 0.06),
+      0 0 0 1px rgba(15, 30, 51, 0.14);
   }
   .side-link {
     display: flex;
@@ -420,7 +419,7 @@
       color 120ms;
   }
   .side-link:hover {
-    background: rgba(21, 33, 59, 0.045);
+    background: rgba(15, 30, 51, 0.045);
     color: var(--color-ink);
   }
   .side-icon {
@@ -1092,7 +1091,7 @@
     width: 14px;
     height: 14px;
     border-radius: 4px;
-    box-shadow: inset 0 0 0 1px rgba(21, 33, 59, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(15, 30, 51, 0.1);
   }
 
   /* Kwitansi (09 §6) */
